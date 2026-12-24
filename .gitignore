@@ -1,0 +1,14 @@
+.venv/
+.jupyter/workspaces/
+.ipynb_checkpoints/
+__pycache__/
+*.log
+.env*
+01-AI-For-Beginners/
+Experiments/
+Exercises/
+Progress/
+Notes/
+tools/*.json
+tools/browser_check_local.py
+Course/

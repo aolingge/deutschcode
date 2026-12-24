@@ -1,0 +1,11 @@
+-r course.txt
+numpy==1.26.*
+scipy==1.13.*
+matplotlib==3.9.*
+requests==2.32.*
+opencv-python<4.12
+jupyter
+jupyterlab-language-pack-zh-CN
+scikit-learn
+setuptools
+pip
