@@ -25,6 +25,16 @@ GitHub 适合查原文和新版代码，网页预览中的输出可能是作者�
 
 本地讲解源文件在 tools/lessons。恢复前备份整个 Course，尤其是写过答案的讲义。构建脚本只补缺失文件。校验链接用 .venv/Scripts/python.exe tools/test_course.py。确认讲义代码可信后用 .venv/Scripts/python.exe tools/run_course.py 01 试跑单课示例，不带课号检查全部。测试不回写输出，跳过练习格。
 
+## 代码里的中文注释
+
+所有给读者运行的学习代码都写了详细中文注释：29 课讲义、入门与练习 Notebook、微软实验副本（Experiments/lessons）以及其中的 Python 辅助模块和测试。注释按“这段代码做什么 → 为什么这样做 → 数据形状或值怎么变 → 哪里容易错”来写；只增加注释和空行，不改变可执行代码、输出、说明文字或你的作答。01-AI-For-Beginners 是只读上游原版，保持原样。
+
+以后新增或修改课程代码也按 tools/COMMENT_GUIDE.md 的规范写中文注释，并在交付前运行：
+
+    .\.venv\Scripts\python.exe -X utf8 tools\check_comments.py --strict
+
+它会核对：中文注释是否覆盖每个代码格和函数、密度是否足够；Notebook 的说明文字、输出和元数据是否保持原样；去掉注释后的 Python 代码是否与上游或 tools/lessons 源讲义一致。只检查某一课或某个目录时加 --paths，例如 --paths Course/02.ipynb Experiments/lessons/2-Symbolic。编辑 Notebook 时可用 tools/comment_edit.py 安全地只改代码格源码；临时脚本不要放进 Experiments。
+
 ## 第 03 课起的建议路线
 
 | 顺序 | 打开什么 | 做到哪一步可以继续 |
