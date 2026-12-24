@@ -12,3 +12,4 @@ Notes/
 tools/*.json
 tools/browser_check_local.py
 Course/
+build/
