@@ -1,15 +1,15 @@
 .venv/
 .jupyter/workspaces/
+.jupyter/settings/*
+!.jupyter/settings/@jupyterlab/translation-extension/plugin.jupyterlab-settings
 .ipynb_checkpoints/
 __pycache__/
 *.log
 .env*
 01-AI-For-Beginners/
-Experiments/
-Exercises/
-Progress/
 Notes/
 tools/*.json
 tools/browser_check_local.py
-Course/
 build/
+# 个人学习记录不进入公开仓库；模板会提交。
+Progress/学习进度.md

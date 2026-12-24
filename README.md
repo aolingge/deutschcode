@@ -1,12 +1,50 @@
-# 深度学习实验室使用手册
+# 人工智能导论 · 深度学习实验室使用手册
+
+> 公开仓库：<https://github.com/aolingge/deutschcode>  
+> 把 29 堂交互式中文课程、224 页 PDF 教材和 59 份带详细中文注释的微软实验副本，收进同一个可以本地运行的学习项目。
+
+## 从 GitHub 获取并首次安装
+
+公开仓库保存课程、讲义源码、实验副本、工具和教材；不包含本机虚拟环境 `.venv`、1.9 GB 的微软上游原库 `01-AI-For-Beginners/`，也不包含你的个人学习记录。第一次在另一台电脑使用时：
+
+1. 安装 Git、Python 3.12 和 [uv](https://docs.astral.sh/uv/)（Windows x64；GPU 实验还需要可用的 NVIDIA 驱动）。
+2. 克隆仓库并进入项目目录：
+
+       git clone https://github.com/aolingge/deutschcode.git
+       cd deutschcode
+
+3. 创建独立环境并安装锁定依赖（与本机验证过的环境一致，含 CUDA 版 PyTorch）：
+
+       uv venv --python 3.12 .venv
+       uv pip install --index-url https://download.pytorch.org/whl/cu128 --no-deps torch==2.10.0+cu128 torchvision==0.25.0+cu128
+       uv pip install -r tools/requirements-win.lock
+       .\.venv\Scripts\python.exe -X utf8 tools\check.py
+
+4. 双击 `开始学习.cmd`。首次启动会自动从 `Progress/学习进度模板.md` 生成你的个人进度文件 `Progress/学习进度.md`。
+5. 可选：如果希望打开课末“英文原文”链接和完整微软上游目录，再单独克隆上游原库（体积较大，不随本仓库分发）：
+
+       git clone https://github.com/microsoft/AI-For-Beginners.git 01-AI-For-Beginners
+       git -C 01-AI-For-Beginners checkout 46ee499a1a394a39e0dede586361d477fa982d25
+
+环境说明：本项目在 Windows x64 + Python 3.12 + NVIDIA GPU 上验证。没有 NVIDIA 显卡的读者可以跳过 `tools/check.py` 的 GPU 检查，先按 `tools/base.txt` 安装核心依赖运行 NumPy／PyTorch CPU 示例；完整 CUDA、TensorFlow 实验及其他操作系统未在本项目验证。依赖较大，请预留足够磁盘空间和下载时间。
+
+## 公开仓库里有什么
+
+- **课程**：`Course/` 中的 29 份交互式讲义和课程地图；对应中文源稿在 `tools/lessons/`。
+- **教材**：根目录的 [人工智能导论：从符号推理到大语言模型](人工智能导论_完整教材.pdf)，224 页，可离线阅读和打印。
+- **实验**：`Experiments/lessons/` 中 59 份带详细中文注释的微软实验副本与离线教学数据；`Teaching/`、`Exercises/`、`Visualizations/` 中的入门讲解、练习模板和可视化。
+- **工具**：课程构建、注释检查、教材排版与质量检查、离线测试脚本。
+- **不包含**：`.venv/`、`01-AI-For-Beginners/`、`build/`、个人进度 `Progress/学习进度.md`、`Notes/`、运行日志和本机 Jupyter 工作区设置。
+
+许可：本项目原创部分采用 MIT License；微软课程衍生材料遵循 Microsoft AI for Beginners 的 MIT License。详见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 ## 每次怎么开始
 
-1. 按 Win + E，在地址栏粘贴 E:\codemain\projects\deutschcode 并回车。双击「开始学习.cmd」。保留弹出的窗口，浏览器打开的是本机 JupyterLab。无需先启动 Anaconda、Colab 或另开终端。
+1. 打开项目文件夹，双击「开始学习.cmd」。保留弹出的窗口，浏览器打开的是本机 JupyterLab。无需先启动 Anaconda、Colab 或另开终端。
 2. 如果上次的标签页还在，点左侧文件夹图标，回到根目录，双击 [START.ipynb](START.ipynb)。只有课程地图可点 No Kernel（无内核），讲义、首页和运行副本选 Python 3 (ipykernel)。内核就是实际执行代码、保存变量的 Python 进程。
 3. 单击代码格，Shift + Enter 运行并前进，Ctrl + Enter 原地重跑。星号表示忙碌，数字是执行顺序。双击文字格可编辑，Shift + Enter 恢复排版。Ctrl + S 保存文件。保存不会保留内存里的变量。
 4. 一次只改一个数。例如把首页的第二个权重从 −0.5 改成 −1，先猜总分再运行。要恢复原来的实验，就改回并重跑。运行顺序乱了，用「内核 → 重启内核并运行所有单元格」。只运行自己了解的代码。
-5. 下课前把自己的解释写进 [学习进度](Progress/学习进度.md)，保存后用「文件 → 关闭并停止服务器」并确认。也可以在启动窗口按 Ctrl+C，按提示确认退出。
+5. 下课前把自己的解释写进 [学习进度](Progress/学习进度.md)，保存后用「文件 → 关闭并停止服务器」并确认。也可以在启动窗口按 Ctrl+C，按提示确认退出。首次启动会自动从模板生成该文件；个人进度不会被提交到公开仓库。
 
 ## PDF 教材
 
@@ -37,7 +75,7 @@ GitHub 适合查原文和新版代码，网页预览中的输出可能是作者�
 3. 下次告诉 Codex「检查第 01 课的作答」或「按本地讲义一次讲完第 02 课，最后集中练习」。打开课程不会自动标记掌握。
 4. 只需在想深入时打开课末原版实验。中文对照由上游自动翻译，实际代码以运行副本为准。外部测验可能是英文。
 
-运行副本在 Experiments/lessons，保留上游目录关系。课程地图和副本可用 .venv/Scripts/python.exe tools/build_course.py 补齐缺失文件，已存在的文件不会被覆盖。先将微软仓库放在 01-AI-For-Beginners，版本见下方。下载的原库、副本和本地笔记不计入导航工具的 Git 提交。
+运行副本在 Experiments/lessons，保留上游目录关系。课程地图和副本可用 .venv/Scripts/python.exe tools/build_course.py 补齐缺失文件，已存在的文件不会被覆盖。公开仓库已经附带 `Course/` 与 `Experiments/lessons/`；`01-AI-For-Beginners/` 上游原库、个人进度、个人笔记和本机虚拟环境不进入公开仓库，可按上面的“从 GitHub 获取并首次安装”单独准备。
 
 本地讲解源文件在 tools/lessons。恢复前备份整个 Course，尤其是写过答案的讲义。构建脚本只补缺失文件。校验链接用 .venv/Scripts/python.exe tools/test_course.py。确认讲义代码可信后用 .venv/Scripts/python.exe tools/run_course.py 01 试跑单课示例，不带课号检查全部。测试不回写输出，跳过练习格。
 

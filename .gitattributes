@@ -1,0 +1,15 @@
+# 统一文本换行，避免不同电脑克隆后讲义、脚本或批次文件出现差异。
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.npz binary
+*.pkl binary
+*.pt binary
+*.pth binary
+*.h5 binary
