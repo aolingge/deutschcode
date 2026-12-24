@@ -22,3 +22,13 @@ assert len(books)==59
 for p in books:
     assert root/'Experiments'/p.relative_to(orig) in targets,p
 print('OK',len(targets),'local targets, 29 lessons, 59 workbooks')
+for f in guides:
+    if f.stem == 'INDEX':
+        continue
+    doc = nbformat.read(f,4)
+    assert doc.metadata.kernelspec.name == 'python3', f
+    examples = [c for c in doc.cells if 'example' in c.metadata.get('tags', [])]
+    assert len(examples) >= 2 and all(c.cell_type == 'code' for c in examples), f
+    assert any('exercise' in c.metadata.get('tags', []) for c in doc.cells), f
+    assert any('我的作答与复习' in c.source for c in doc.cells), f
+print('OK: executable content and review sections in all 29 lessons')

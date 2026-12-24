@@ -30,8 +30,36 @@ if not (work/'data/mnist.npz').exists():
 def save(p, sections):
     if p.exists():
         return
-    cells=[nb.v4.new_markdown_cell(s,id=f'section-{i}') for i,s in enumerate(sections)]
-    doc=nb.v4.new_notebook(cells=cells)
+    cells=[]
+    def md(text):
+        cells.append(nb.v4.new_markdown_cell(text.strip(), id=f'section-{len(cells)}'))
+    def code(text,tag):
+        cells.append(nb.v4.new_code_cell(text.strip(), id=f'{tag}-{len(cells)}',metadata={'tags':[tag]}))
+    if p.stem=='INDEX':
+        for section in sections:
+            md(section)
+        doc=nb.v4.new_notebook(cells=cells)
+    else:
+        header, exp, body, footer=sections
+        md(header+'\n\n**边读边跑**　选择 Python 3 (ipykernel)，按 Shift + Enter 顺序运行。先预测再看输出。下面的小实验可以离线跑，课末有作答区和微软原课资料。')
+        source=(root/'tools/lessons'/f'{p.stem}.md').read_text(encoding='utf-8-sig')
+        parts=re.split(r'^```python[ \t]*\n(.*?)^```[ \t]*$',source,flags=re.M|re.S)
+        assert len(parts)>=5, p
+        for i,part in enumerate(parts):
+            if i%2:
+                code(part,'exercise' if part.lstrip().startswith('y_new =') else 'example')
+            else:
+                for section in re.split(r'(?m)(?=^## )',part):
+                    if section.strip():
+                        md(section)
+        md('## 我的作答与复习\n\n双击下一格写答案，Shift + Enter 恢复排版。下方代码格留给自己的实验。按 Ctrl + S 保存，重启内核后要从上往下重新运行。')
+        md('**我的预测和理由**　\n\n**实际结果**　\n\n**需要再想想的地方**　')
+        code('# 在这里写自己的代码。需要更多单元格时，按 Esc 再按 B。','exercise')
+        md(footer)
+        md(exp)
+        md(body)
+        md(footer)
+        doc=nb.v4.new_notebook(cells=cells,metadata={'kernelspec':{'name':'python3','language':'python','display_name':'Python 3 (ipykernel)'}})
     nb.validate(doc)
     nb.write(doc,p)
 
@@ -72,7 +100,7 @@ first={2:'Animals',5:'IntroPyTorch',8:'TransferLearningPyTorch',10:'GANPyTorch',
        11:'ObjectDetectionPyTorch',15:'CBoW-PyTorch',21:'Genetic',22:'CartPole-RL-PyTorch'}
 rows=Path('tools/课程路线.txt').read_text(encoding='utf8').splitlines()
 ids=[s.split()[0] for s in rows]
-index=['# 微软 AI 课程　/　学习地图\n\n从头学选 **01**。接上次从 **03 感知机** 开始。每一课先读目标和讲义，再做一个实验，最后回答任务。左侧目录图标可以按章节跳转。\n\n[返回首页](../START.ipynb) · [学习记录](../Progress/学习进度.md)\n\n**选一种框架即可**　优先 PyTorch。中文对照由上游自动翻译，可能落后于原版。只在「运行副本」里改代码。外部测验可能是英文，后续部分实验需联网下载数据或模型。']
+index=['# 微软 AI 课程　/　学习地图\n\n**[从第 01 课开始](01.ipynb)**　·　[返回首页](../START.ipynb)　·　[学习记录](../Progress/学习进度.md)\n\n29 课都可以在讲义里直接运行。地图本身可选 No Kernel，进入具体课程选 Python 3。每课先读一段、运行一格，再集中做题。想复习某一节，用左侧目录跳转。\n\n“原版”指另附的微软实验副本，可能需要联网或其他资源。选修 12a、X3 的本地示例不收费，实际云端操作可能产生费用。']
 groups={'01':'基础与推理','03':'神经网络','06':'计算机视觉','13':'自然语言处理','21':'算法、智能体与伦理','25':'选修 · 多模态与模型服务'}
 for i,row in enumerate(rows):
     title,goal,task=row.split('|')
@@ -86,19 +114,19 @@ for i,row in enumerate(rows):
     books.sort(key=lambda p:('lab' in p.parts,p.stem!=pref,'pytorch' not in p.stem.lower(),p.name))
     if k in groups:
         index.append('## '+groups[k])
-    kind='阅读' if not books else f'{len(books)} 份实验'
-    index[-1]+=f'\n\n**[{k}　{name}]({k}.ipynb)**　{kind}　·　'+('中文讲义' if cn.exists() else '中文导读＋英文原文')+'　'+(' · 可能收费' if k in ('12a','X3') else '')
+    kind='含本地实验' + (f' · 原版 {len(books)} 份' if books else '')
+    index[-1]+=f'\n\n**[{k}　{name}]({k}.ipynb)**　{kind}　·　'+('附中文译文' if cn.exists() else '附英文原文')+'　'+(' · 云端可选' if k in ('12a','X3') else '')
     nav=['[课程地图](INDEX.ipynb)','[进度](../Progress/学习进度.md)']
     if i: nav.append(f'[上一课]({ids[i-1]}.ipynb)')
     if i+1<len(ids): nav.append(f'[下一课]({ids[i+1]}.ipynb)')
     header='　·　'.join(nav)+f'\n\n# {title}\n\n**先看什么**　{goal}\n\n**学完试一试**　{task}'
     if k=='03':
         header+='\n\n[中文入门](../Teaching/01-感知机.ipynb) → [拖动分类线](../Visualizations/分类边界.ipynb) → [独立练习](../Exercises/01-感知机练习.ipynb)'
-    exp='## 实验与作业\n\n'
+    exp='## 延伸阅读 · 微软实验与作业\n\n'
     if books:
-        exp+='先读下方讲义，再回到这里。点运行副本，按 Shift + Enter 逐格跑，Ctrl + S 保存。中文对照只用于阅读。涉及下载、安装或云端调用时先看说明。'
+        exp+='如需完整原课实验，点运行副本，按 Shift + Enter 逐格跑，Ctrl + S 保存。中文对照只用于阅读。涉及下载、安装或云端调用时先看说明。'
     else:
-        exp+='本课没有配套 Notebook。读完讲义后，把上面任务的答案写进学习记录。'
+        exp+='微软本节未提供独立 Notebook。上方为本地补充实验。'
     for j,p in enumerate(books):
         rel=p.relative_to(repo)
         z=zh/rel
@@ -113,6 +141,6 @@ for i,row in enumerate(rows):
     if cn.exists():
         body+='\n\n以下为微软仓库中的简体中文译文。文内实验链接供参考，实际运行请用上方副本。\n\n'+reading(cn)
     else:
-        body+='\n\n本节仅有中文导读。英文原文含环境要求，跳过本节不影响主课。'
+        body+='\n\n上方为自编中文讲义。微软暂未提供对应中文译文，英文原文含环境要求。'
     save(guide/(k+'.ipynb'),[header,exp,body,'**收尾**　记下预测、结果和一个疑问。\n\n'+'　·　'.join(nav)])
 save(guide/'INDEX.ipynb',index)
