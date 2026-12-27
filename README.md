@@ -96,8 +96,8 @@ GitHub 适合查原文和新版代码，网页预览中的输出可能是作者�
 | 第一次 | [感知机中文课](Teaching/01-感知机.ipynb) → [练习](Exercises/01-感知机练习.ipynb) | 能手算得分，解释分错时每个权重为何改变 |
 | 第二次 | [原版实验副本](Experiments/lessons/3-NeuralNetworks/03-Perceptron/Perceptron.ipynb) 的前半段 | 找到 50 个样本如何分成 40 个训练、10 个测试，拖动滑块看分类线 |
 | 第三次 | 同一个实验的 MNIST 和 PCA 部分 | 比较 1 与 0、2 与 5 的分类结果，区分训练数据和测试数据 |
-| 第四次 | [神经网络章节](01-AI-For-Beginners/lessons/3-NeuralNetworks) 的下一课 | 画出单层模型为何无法分开 XOR，再尝试隐藏层 |
-| 后续 | [课程总目录](01-AI-For-Beginners/translations/zh-CN/README.md) | 依次做图像分类、文本表示、注意力与 Transformer，再做小项目 |
+| 第四次 | [神经网络章节](https://github.com/microsoft/AI-For-Beginners/tree/46ee499a1a394a39e0dede586361d477fa982d25/lessons/3-NeuralNetworks) 的下一课 | 画出单层模型为何无法分开 XOR，再尝试隐藏层 |
+| 后续 | [课程总目录](https://github.com/microsoft/AI-For-Beginners/blob/46ee499a1a394a39e0dede586361d477fa982d25/translations/zh-CN/README.md) | 依次做图像分类、文本表示、注意力与 Transformer，再做小项目 |
 
 数学遇到哪里补哪里。先学点积和直线，再学矩阵维度、导数和链式法则。每课用 5 分钟回忆、15 分钟运行、10 分钟独立改代码、5 分钟讲给自己听。隔天不看答案重做一小题。
 
