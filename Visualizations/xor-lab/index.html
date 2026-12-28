@@ -31,7 +31,7 @@ table{width:100%;text-align:center;border-collapse:collapse;font-variant-numeric
 <button data-guess="0">0</button> <button data-guess="1">1</button>
 <button id="show">直接查看</button> <button id="reset">重置</button></p>
 <p id="feedback" aria-live="polite"></p>
-<table><thead><tr><th>输入</th><th>h₁</th><th>h₂</th><th>分数</th><th>预测</th><th>目标</th></tr></thead><tbody id="rows"></tbody></table>
+<table><thead><tr><th scope="col">输入</th><th scope="col">h₁</th><th scope="col">h₂</th><th scope="col">分数</th><th scope="col">预测</th><th scope="col">目标</th></tr></thead><tbody id="rows"></tbody></table>
 <p><label>讲解数据点　<select id="point" aria-label="选择要逐步讲解的数据点"><option value="0">00</option><option value="1">01</option><option value="2">10</option><option value="3" selected>11</option></select></label></p>
 <div id="explain" aria-live="polite"></div>
 <p id="why"></p>

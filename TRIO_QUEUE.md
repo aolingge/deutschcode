@@ -9,10 +9,10 @@ Scope: `Visualizations/xor-lab/`, `tools/test_xor_lab.cjs`, `TRIO_QUEUE.md`.
   - Acceptance: 在讲解点选择器附近增加简短可见提示（说明 Tab 聚焦行后按 Enter/Space），现有交互与布局不被破坏；测试断言提示存在且四行仍带 `tabindex="0"`。
 - [ ] R14 未揭晓状态下切换数据点不泄露分数：现有测试只覆盖揭晓后切换，缺少未揭晓时用下拉、表格点击、键盘 Enter/Space 在四个数据点间切换的回归。
   - Acceptance: 新增测试在未揭晓（以及滑块重算重新隐藏后）分别用下拉、点击行、Enter、Space 切换四个数据点，断言表格分数/预测列始终为 `?`、讲解面板保持“先猜一猜”提示且不含 `Score` 或 `分数 =`，选中行 `aria-current` 仍正确同步。
-- [ ] R15 表格表头语义：`index.html` 表头 6 个 `<th>` 未写 `scope="col"`，屏幕阅读器难以把列标题与数据单元格关联。
-  - Acceptance: 为输入、h₁、h₂、分数、预测、目标六个表头加上 `scope="col"`，新增测试断言 6 个表头均带该属性且表格其余内容与交互不变。
 
 ## DONE
+- [x] R15 表格表头语义：`index.html` 表头 6 个 `<th>` 均加上 `scope="col"`，屏幕阅读器可把列标题与数据单元格关联。
+  - 验证：新增回归测试提取表头逐个断言 6 个标题文字顺序与 `scope="col"` 属性存在，并断言四行仍带 `tabindex="0"`、初始选中行仍为 11、讲解保持未揭晓提示；`node --test tools/test_xor_lab.cjs` 通过（16/16）。（`.venv` 不存在，未运行 `tools/check_comments.py --strict`。）
 - [x] R13 讲解标题数值格式统一：`index.html` 的讲解标题改用 `formatNumber(info.hidden.h1)`、`formatNumber(info.hidden.h2)`、`formatScore(info.score)`，与步骤 2–5 的格式化结果一致；非网格参数下不再出现 `-0.3999999999999999` 之类的原始浮点尾数。
   - 验证：新增回归测试在恒等映射 b=0.3、w=-2、输入 01 下断言标题为 `h₁ = 1`、`h₂ = 0.7`、`分数 = -0.4`，标题分数文本与步骤 4/5 相同且不含原始值，并断言默认网格参数 ReLU b=1 w=-2 输入 11 仍显示 `h₁ = 2`、`h₂ = 1`、`分数 = 0`；`node --test tools/test_xor_lab.cjs` 通过（15/15）。（`.venv` 不存在，未运行 `tools/check_comments.py --strict`。）
 - [x] R7 参数汇总：`index.html` 讲解标题在数据点之后显示当前 `f = ReLU/恒等映射`、`b = formatNumber(b)`、`w = formatNumber(w)`；未揭晓时不显示该标题；滑块变化先隐藏，重新揭晓后按当前参数渲染；切换数据点保留当前参数并更新数据点与隐藏单元值。

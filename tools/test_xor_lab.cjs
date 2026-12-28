@@ -414,6 +414,22 @@ test('讲解标题显示当前激活函数 f、偏移 b 与权重 w，并随滑�
   // 恒等映射、b=2、输入 01：h₁ = f(1) = 1，h₂ = f(1 − 2) = −1。
   assert.ok(header().includes('h₁ = 1') && header().includes('h₂ = -1'), `隐藏单元应随数据点更新：${header()}`);
 });
+test('表格六个列标题都带 scope="col"，行列结构与交互保持不变', () => {
+  const root = path.resolve(__dirname, '..', 'Visualizations', 'xor-lab');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  // 提取 thead 的六个表头，逐个断言显式声明为列标题，供屏幕阅读器关联列与数据单元格。
+  const headers = [...html.matchAll(/<th([^>]*)>([^<]*)<\/th>/g)].map(m => ({ attrs: m[1], text: m[2] }));
+  assert.equal(headers.length, 6, '表格应有 6 个表头');
+  assert.deepEqual(headers.map(h => h.text), ['输入', 'h₁', 'h₂', '分数', '预测', '目标']);
+  for (const h of headers) {
+    assert.match(h.attrs, /\bscope="col"/, `表头“${h.text}”缺少 scope="col"`);
+  }
+  // 表头改动不影响行渲染、初始选中与未揭晓状态。
+  const { nodes } = mountPage();
+  assert.equal((nodes.rows.innerHTML.match(/<tr data-point="\d" tabindex="0"/g) || []).length, 4);
+  assert.deepEqual([...nodes.rows.innerHTML.matchAll(/<tr data-point="(\d)"[^>]*aria-current="true">/g)].map(m => m[1]), ['3']);
+  assert.ok(nodes.explain.innerHTML.includes('先猜一猜'));
+});
 test('讲解标题的隐藏单元与分数使用和步骤相同的格式化结果，不出现原始浮点尾数', () => {
   const { nodes } = mountPage();
   const header = () => nodes.explain.innerHTML.split('</strong>')[0];
