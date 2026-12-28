@@ -179,7 +179,7 @@ test('页面交互：选择四个数据点显示双语讲解，未揭晓不泄�
 });
 test('选中行高亮：只有当前讲解数据点带 aria-current，切换、重算与重置同步', () => {
   const { nodes } = mountPage();
-  const currentRows = () => [...nodes.rows.innerHTML.matchAll(/<tr data-point="(\d)" aria-current="true">/g)].map(m => m[1]);
+  const currentRows = () => [...nodes.rows.innerHTML.matchAll(/<tr data-point="(\d)"[^>]*aria-current="true">/g)].map(m => m[1]);
   const ariaCount = () => (nodes.rows.innerHTML.match(/aria-current="true"/g) || []).length;
   // 初始选中 11（下标 3）：仅该行带标记，其余行没有。
   assert.deepEqual(currentRows(), ['3']);
@@ -205,4 +205,41 @@ test('选中行高亮：只有当前讲解数据点带 aria-current，切换、�
   assert.equal(nodes.point.value, '3');
   assert.deepEqual(currentRows(), ['3']);
   assert.equal(ariaCount(), 1);
+});
+test('键盘可达性：表格行可聚焦，Enter/Space 切换讲解点，其他按键不响应', () => {
+  const { nodes } = mountPage();
+  // 四个数据点行都带 tabindex="0"，可以进入 Tab 顺序。
+  assert.equal((nodes.rows.innerHTML.match(/<tr data-point="\d" tabindex="0"/g) || []).length, 4);
+  const keyEvent = (key, point) => {
+    let prevented = false;
+    const target = { closest: sel => sel === 'tr[data-point]' ? { dataset: { point } } : null };
+    nodes.rows.onkeydown({ key, target, preventDefault() { prevented = true; } });
+    return prevented;
+  };
+  // 先揭晓，确认键盘切换同样保持讲解内容并更新选中行。
+  nodes.show.onclick();
+  // Enter 选中 00：阻止默认行为，讲解与高亮同步。
+  assert.equal(keyEvent('Enter', '0'), true);
+  assert.equal(nodes.point.value, '0');
+  assert.ok(nodes.explain.innerHTML.includes('数据点 00'));
+  assert.deepEqual([...nodes.rows.innerHTML.matchAll(/<tr data-point="(\d)"[^>]*aria-current="true">/g)].map(m => m[1]), ['0']);
+  // Space 选中 10：阻止页面滚动，讲解与高亮同步。
+  assert.equal(keyEvent(' ', '2'), true);
+  assert.equal(nodes.point.value, '2');
+  assert.ok(nodes.explain.innerHTML.includes('数据点 10'));
+  assert.deepEqual([...nodes.rows.innerHTML.matchAll(/<tr data-point="(\d)"[^>]*aria-current="true">/g)].map(m => m[1]), ['2']);
+  // 其他按键（如 Tab、a）不触发切换，也不调用 preventDefault。
+  assert.equal(keyEvent('Tab', '1'), false);
+  assert.equal(nodes.point.value, '2');
+  assert.equal(keyEvent('a', '1'), false);
+  assert.equal(nodes.point.value, '2');
+  // 点击空白处（无 tr）不报错、不改变选择。
+  let prevented = false;
+  nodes.rows.onkeydown({ key: 'Enter', target: { closest: () => null }, preventDefault() { prevented = true; } });
+  assert.equal(prevented, false);
+  assert.equal(nodes.point.value, '2');
+  // 鼠标点击行为保持不变。
+  nodes.rows.onclick({ target: { closest: sel => sel === 'tr[data-point]' ? { dataset: { point: '3' } } : null } });
+  assert.equal(nodes.point.value, '3');
+  assert.ok(nodes.explain.innerHTML.includes('数据点 11'));
 });

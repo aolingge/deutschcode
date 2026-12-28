@@ -11,7 +11,7 @@ figure,form{margin:0;background:white;border:1px solid #d5dad3;border-radius:14p
 form{margin:16px 0;align-items:center}input[type=range]{width:100%;accent-color:#08756e;display:block;margin:10px 0}
 svg{display:block;width:100%;max-height:255px;font:13px system-ui;fill:#143a39}button,select{font:inherit;border:1px solid #486962;border-radius:8px;padding:8px;background:white;color:inherit;margin:4px 0}button{cursor:pointer}button[data-guess]{background:#153a39;color:white;padding-inline:20px}
 table{width:100%;text-align:center;border-collapse:collapse;font-variant-numeric:tabular-nums;background:white}td,th{padding:7px 2px;border-bottom:1px solid #d5dad3}#feedback{font-weight:bold;color:#97431b}output{color:#08756e;font-weight:bold}
-#rows tr[data-point]{cursor:pointer}#rows tr[data-point]:hover{background:#eef5f2}#rows tr[aria-current="true"]{background:#dcefe9;box-shadow:inset 4px 0 0 #08756e}#explain{margin:16px 0;background:white;border:1px solid #d5dad3;border-radius:14px;padding:14px}#explain ol{margin:8px 0 0;padding-left:22px}#explain li{margin:0 0 10px}#explain .de{font-weight:600}#explain .zh{color:#486962}
+#rows tr[data-point]{cursor:pointer}#rows tr[data-point]:hover{background:#eef5f2}#rows tr[data-point]:focus-visible{outline:2px solid #08756e;outline-offset:-2px}#rows tr[aria-current="true"]{background:#dcefe9;box-shadow:inset 4px 0 0 #08756e}#explain{margin:16px 0;background:white;border:1px solid #d5dad3;border-radius:14px;padding:14px}#explain ol{margin:8px 0 0;padding-left:22px}#explain li{margin:0 0 10px}#explain .de{font-weight:600}#explain .zh{color:#486962}
 </style>
 <header><small>AI LAB　/　04　神经网络</small>
 <h1>一个隐藏层，怎样分开 XOR？</h1>
@@ -76,7 +76,7 @@ function render(guess){
   // 讲解对象下标先确定，表格才能给选中行加上 aria-current 标记，并与讲解面板保持同步。
   const idx=Number(el('point').value)||0,row=data[idx];
   // 每行带上 data-point 下标，点击某行即可把它设为讲解对象；只有选中行带 aria-current。
-  el('rows').innerHTML=data.map((r,i)=>'<tr data-point="'+i+'"'+(i===idx?' aria-current="true"':'')+'>'+[''+r.x+r.y,r.h1,r.h2,reveal?r.score:'?',reveal?r.output:'?',r.target].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+  el('rows').innerHTML=data.map((r,i)=>'<tr data-point="'+i+'" tabindex="0"'+(i===idx?' aria-current="true"':'')+'>'+[''+r.x+r.y,r.h1,r.h2,reveal?r.score:'?',reveal?r.output:'?',r.target].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
   const correct=data.filter(r=>r.output===r.target).length;
   el('feedback').textContent=reveal?(guess===null?'':guess===data[3].output?'猜对了！':'再看一下 11 的分数。')+' 模型分对 '+correct+' / 4 个输入。':'';
   // 讲解面板：未揭晓前只显示提示，避免提前泄露分数；揭晓后按德语、中文逐条列出。
@@ -94,6 +94,7 @@ document.querySelectorAll('[data-guess]').forEach(btn=>btn.onclick=()=>render(Nu
 el('show').onclick=()=>render(null);
 el('point').onchange=()=>render(lastGuess);
 el('rows').onclick=e=>{const tr=e.target.closest('tr[data-point]');if(!tr)return;el('point').value=tr.dataset.point;render(lastGuess);};
+el('rows').onkeydown=e=>{if(e.key!=='Enter'&&e.key!==' '&&e.key!=='Spacebar')return;const tr=e.target.closest('tr[data-point]');if(!tr)return;e.preventDefault();el('point').value=tr.dataset.point;render(lastGuess);};
 el('reset').onclick=()=>{el('settings').reset();el('point').value='3';render()};
 render();
 </script>
