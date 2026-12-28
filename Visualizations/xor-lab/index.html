@@ -11,6 +11,7 @@ figure,form{margin:0;background:white;border:1px solid #d5dad3;border-radius:14p
 form{margin:16px 0;align-items:center}input[type=range]{width:100%;accent-color:#08756e;display:block;margin:10px 0}
 svg{display:block;width:100%;max-height:255px;font:13px system-ui;fill:#143a39}button,select{font:inherit;border:1px solid #486962;border-radius:8px;padding:8px;background:white;color:inherit;margin:4px 0}button{cursor:pointer}button[data-guess]{background:#153a39;color:white;padding-inline:20px}
 table{width:100%;text-align:center;border-collapse:collapse;font-variant-numeric:tabular-nums;background:white}td,th{padding:7px 2px;border-bottom:1px solid #d5dad3}#feedback{font-weight:bold;color:#97431b}output{color:#08756e;font-weight:bold}
+.hint{color:#486962;font-size:14px}
 #rows tr[data-point]{cursor:pointer}#rows tr[data-point]:hover{background:#eef5f2}#rows tr[data-point]:focus-visible{outline:2px solid #08756e;outline-offset:-2px}#rows tr[aria-current="true"]{background:#dcefe9;box-shadow:inset 4px 0 0 #08756e}#explain{margin:16px 0;background:white;border:1px solid #d5dad3;border-radius:14px;padding:14px}#explain ol{margin:8px 0 0;padding-left:22px}#explain li{margin:0 0 10px}#explain .de{font-weight:600}#explain .zh{color:#486962}
 </style>
 <header><small>AI LAB　/　04　神经网络</small>
@@ -33,6 +34,8 @@ table{width:100%;text-align:center;border-collapse:collapse;font-variant-numeric
 <p id="feedback" aria-live="polite"></p>
 <table><thead><tr><th scope="col">输入</th><th scope="col">h₁</th><th scope="col">h₂</th><th scope="col">分数</th><th scope="col">预测</th><th scope="col">目标</th></tr></thead><tbody id="rows"></tbody></table>
 <p><label>讲解数据点　<select id="point" aria-label="选择要逐步讲解的数据点"><option value="0">00</option><option value="1">01</option><option value="2">10</option><option value="3" selected>11</option></select></label></p>
+<!-- 键盘操作提示：表格行可 Tab 聚焦，Enter/空格切换讲解点；与脚本中的 keydown 逻辑对应，放在选择器附近方便键盘用户发现。 -->
+<p id="keyboardHint" class="hint">键盘操作：用 Tab 把焦点移到表格行，按 Enter 或空格切换要讲解的数据点。</p>
 <div id="explain" aria-live="polite"></div>
 <p id="why"></p>
 <script src="model.js"></script>

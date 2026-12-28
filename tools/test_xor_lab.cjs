@@ -462,3 +462,24 @@ test('讲解标题的隐藏单元与分数使用和步骤相同的格式化结�
   assert.ok(gridHeader().includes('h₂ = 1'), `网格参数标题应显示 h₂ = 1：${gridHeader()}`);
   assert.ok(gridHeader().includes('分数 = 0'), `网格参数标题应显示分数 = 0：${gridHeader()}`);
 });
+test('讲解点选择器附近有可见键盘操作提示，表格四行仍可聚焦', () => {
+  const root = path.resolve(__dirname, '..', 'Visualizations', 'xor-lab');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  // 提示放在讲解点下拉与讲解面板之间，键盘用户选完数据点就能看到表格行的操作方法。
+  const selectPos = html.indexOf('<select id="point"');
+  const hintPos = html.indexOf('<p id="keyboardHint"');
+  const explainPos = html.indexOf('<div id="explain"');
+  assert.ok(selectPos > 0 && hintPos > selectPos && explainPos > hintPos, '键盘提示应位于讲解点选择器与讲解面板之间');
+  const hintTag = /<p id="keyboardHint"[^>]*>([\s\S]*?)<\/p>/.exec(html);
+  assert.ok(hintTag, '缺少 id="keyboardHint" 的提示段落');
+  // 提示需明确写出 Tab、Enter 与空格，且没有被 hidden 属性或内联样式隐藏。
+  assert.doesNotMatch(hintTag[0].split('>')[0], /hidden|display\s*:\s*none|visibility\s*:\s*hidden/i, '键盘提示不能对用户隐藏');
+  assert.match(hintTag[1], /Tab/, '提示应说明用 Tab 聚焦表格行');
+  assert.match(hintTag[1], /Enter/, '提示应说明按 Enter 切换');
+  assert.match(hintTag[1], /空格/, '提示应说明按空格切换');
+  // 新增提示不影响渲染结果：四行仍带 tabindex="0"，初始选中 11 且保持未揭晓。
+  const { nodes } = mountPage();
+  assert.equal((nodes.rows.innerHTML.match(/<tr data-point="\d" tabindex="0"/g) || []).length, 4);
+  assert.deepEqual([...nodes.rows.innerHTML.matchAll(/<tr data-point="(\d)"[^>]*aria-current="true">/g)].map(m => m[1]), ['3']);
+  assert.ok(nodes.explain.innerHTML.includes('先猜一猜'));
+});
