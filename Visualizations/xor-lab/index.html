@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XOR 交互实验 · 第 04 课</title>
+<style>
+*{box-sizing:border-box}body{max-width:900px;margin:auto;padding:clamp(14px,4vw,36px);background:#f6f5ee;color:#153a39;font:16px/1.6 system-ui,sans-serif}
+header{border-top:5px solid #153a39;padding-top:12px}small{font-weight:bold;letter-spacing:2px}h1{font-size:clamp(24px,4vw,36px);margin:8px 0}
+.grid,form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:16px}
+figure,form{margin:0;background:white;border:1px solid #d5dad3;border-radius:14px;padding:14px}
+form{margin:16px 0;align-items:center}input[type=range]{width:100%;accent-color:#08756e;display:block;margin:10px 0}
+svg{display:block;width:100%;max-height:255px;font:13px system-ui;fill:#143a39}button,select{font:inherit;border:1px solid #486962;border-radius:8px;padding:8px;background:white;color:inherit;margin:4px 0}button{cursor:pointer}button[data-guess]{background:#153a39;color:white;padding-inline:20px}
+table{width:100%;text-align:center;border-collapse:collapse;font-variant-numeric:tabular-nums;background:white}td,th{padding:7px 2px;border-bottom:1px solid #d5dad3}#feedback{font-weight:bold;color:#97431b}output{color:#08756e;font-weight:bold}
+</style>
+<header><small>AI LAB　/　04　神经网络</small>
+<h1>一个隐藏层，怎样分开 XOR？</h1>
+两个输入不同，目标才是 1。试试把激活函数换成恒等映射，看看三个隐藏点的位置。</header>
+<form id="settings">
+<label>激活函数 f　<select id="activation"><option>ReLU</option><option>恒等映射</option></select></label>
+<label>偏移 b　<output id="biasLabel"></output><input type="range" min="0" max="2" step=".25" value="1" id="bias"></label>
+<label>权重 w　<output id="weightLabel"></output><input type="range" min="-3" max="1" step=".25" value="-2" id="weight"></label>
+</form>
+<p>s = x₁ + x₂　·　h₁ = f(s)　·　h₂ = f(s − b)<br>分数 = h₁ + w × h₂。分数 ≥ 0.5 时预测为 1。</p>
+<div class="grid">
+<figure><figcaption>01　输入空间 (x₁, x₂)</figcaption><svg viewBox="0 0 310 218" id="inputPlot" role="img" aria-label="输入平面，对角的两点属于同一类"></svg></figure>
+<figure><figcaption>02　隐藏空间 (h₁, h₂)</figcaption><svg viewBox="0 0 310 218" id="hiddenPlot" role="img" aria-label="隐藏平面，01 与 10 重合，详细坐标见下表"></svg></figure>
+</div>
+<p>● 目标 0　 ◆ 目标 1　 ┄ 分类边界<br>01 与 10 的和相同，变换后重合。虚线表示分数正好是 0.5 的位置。</p>
+<p>先猜一猜，输入 11 时网络会输出几？<br>
+<button data-guess="0">0</button> <button data-guess="1">1</button>
+<button id="show">直接查看</button> <button id="reset">重置</button></p>
+<p id="feedback" aria-live="polite"></p>
+<table><thead><tr><th>输入</th><th>h₁</th><th>h₂</th><th>分数</th><th>预测</th><th>目标</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="why"></p>
+<script src="model.js"></script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+// 输入坐标是 0 或 1；隐藏坐标需额外容纳恒等映射产生的负值。
+// 像素的 y 轴向下，数学坐标向上，因此第二个映射要减去坐标值。
+function plot(rows,hidden,w){
+  const px = v => 52+v*(hidden?98:194);
+  const py = v => hidden?106-v*39:178-v*145;
+  const ticks = hidden?[-2,-1,0,1,2]:[0,1];
+  let svg='';
+  for(const n of ticks){
+    svg+='<path stroke="#d7e1dc" d="M32 '+py(n)+'h245"/><text x="10" y="'+(py(n)+5)+'">'+n+'</text>';
+    if(n>=0)svg+='<path stroke="#d7e1dc" d="M'+px(n)+' 12v180"/><text x="'+(px(n)-4)+'" y="210">'+n+'</text>';
+  }
+  // 解 h₁ + w h₂ = 0.5 得 h₁ = 0.5 − w h₂。即使 w=0 也无需除零。
+  if(hidden)svg+='<line stroke="#95441e" stroke-width="2" stroke-dasharray="5 4" x1="'+px(.5+2*w)+'" y1="'+py(-2)+'" x2="'+px(.5-2*w)+'" y2="'+py(2)+'"/>';
+  for(const r of rows){
+    if(hidden && r.x===1 && r.y===0)continue; // 两点重合时只画一个标记，标签同时保留两个输入。
+    const x=px(hidden?r.h1:r.x), y=py(hidden?r.h2:r.y);
+    const label=hidden && r.target?'01 / 10':''+r.x+r.y;
+    svg+='<g transform="translate('+x+' '+y+')">'+(r.target?'<path fill="#007c73" d="M0 -9L9 0 0 9 -9 0Z"/>':'<circle r="7" fill="#c0592e"/>')+'<text x="12" y="5">'+label+'</text></g>';
+  }
+  el(hidden?'hiddenPlot':'inputPlot').innerHTML=svg;
+}
+// 只在本次参数下揭晓答案。拖动任一滑块后重新预测，避免保留旧反馈。
+function render(guess){
+  const relu=el('activation').selectedIndex===0,b=Number(el('bias').value),w=Number(el('weight').value);
+  el('biasLabel').value=b;
+  el('weightLabel').value=w;
+  const data=xorRows(relu,b,w);
+  plot(data,false,w);
+  plot(data,true,w);
+  const reveal=guess!==undefined;
+  el('rows').innerHTML=data.map(r=>'<tr>'+[''+r.x+r.y,r.h1,r.h2,reveal?r.score:'?',reveal?r.output:'?',r.target].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+  const correct=data.filter(r=>r.output===r.target).length;
+  el('feedback').textContent=reveal?(guess===null?'':guess===data[3].output?'猜对了！':'再看一下 11 的分数。')+' 模型分对 '+correct+' / 4 个输入。':'';
+  el('why').textContent=!relu?'恒等映射把三个位置排成一条直线。中间点夹在两个圆点之间，一条分类边界无法单独分出它。':'ReLU 把负数截成 0。试试 b = 1、w = −2，再看输入 11 的两项如何抵消。';
+}
+el('settings').oninput=()=>render();
+document.querySelectorAll('[data-guess]').forEach(btn=>btn.onclick=()=>render(Number(btn.dataset.guess)));
+el('show').onclick=()=>render(null);
+el('reset').onclick=()=>{el('settings').reset();render()};
+render();
+</script>
+</html>
