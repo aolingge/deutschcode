@@ -94,7 +94,10 @@ document.querySelectorAll('[data-guess]').forEach(btn=>btn.onclick=()=>render(Nu
 el('show').onclick=()=>render(null);
 el('point').onchange=()=>render(lastGuess);
 el('rows').onclick=e=>{const tr=e.target.closest('tr[data-point]');if(!tr)return;el('point').value=tr.dataset.point;render(lastGuess);};
-el('rows').onkeydown=e=>{if(e.key!=='Enter'&&e.key!==' '&&e.key!=='Spacebar')return;const tr=e.target.closest('tr[data-point]');if(!tr)return;e.preventDefault();el('point').value=tr.dataset.point;render(lastGuess);};
+// 键盘切换：Enter/Space 会触发 render()，而 render() 重写 tbody.innerHTML 会销毁旧的表格行。
+// 因此在重渲染后按同一 data-point 找到新行并调用 focus()，否则键盘用户的焦点会掉回页面。
+// 只有键盘路径恢复焦点；鼠标点击和下拉切换不主动抢焦点。
+el('rows').onkeydown=e=>{if(e.key!=='Enter'&&e.key!==' '&&e.key!=='Spacebar')return;const tr=e.target.closest('tr[data-point]');if(!tr)return;e.preventDefault();const point=tr.dataset.point;el('point').value=point;render(lastGuess);const next=el('rows').querySelector('tr[data-point="'+point+'"]');if(next)next.focus();};
 el('reset').onclick=()=>{el('settings').reset();el('point').value='3';render()};
 render();
 </script>

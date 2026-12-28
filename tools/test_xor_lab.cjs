@@ -122,12 +122,24 @@ function mountPage() {
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.equal(inline.length, 1);
   const nodes = {};
+  // 记录页面代码对表格行调用 focus() 的顺序，用来断言键盘切换后焦点恢复到新渲染的行。
+  const focusLog = [];
   const make = (id, extra) => (nodes[id] = Object.assign({ id, innerHTML: '', textContent: '', value: '', selectedIndex: 0, dataset: {} }, extra));
   make('settings', { oninput: null, reset() { nodes.activation.selectedIndex = 0; nodes.bias.value = '1'; nodes.weight.value = '-2'; } });
   make('activation');
   make('bias', { value: '1' });
   make('weight', { value: '-2' });
-  for (const id of ['biasLabel', 'weightLabel', 'rows', 'feedback', 'why', 'explain', 'inputPlot', 'hiddenPlot', 'show', 'reset']) make(id);
+  for (const id of ['biasLabel', 'weightLabel', 'feedback', 'why', 'explain', 'inputPlot', 'hiddenPlot', 'show', 'reset']) make(id);
+  // 假 DOM 的 tbody.querySelector 只在当前 innerHTML 真的含有对应 data-point 行时才返回可聚焦的行对象，
+  // 这样如果页面在重渲染前查询旧行、或把焦点给错行，测试就会失败。
+  make('rows', {
+    querySelector(sel) {
+      const m = /^tr\[data-point="(\d)"\]$/.exec(sel);
+      if (!m) return null;
+      if (!nodes.rows.innerHTML.includes(`<tr data-point="${m[1]}"`)) return null;
+      return { dataset: { point: m[1] }, focus() { focusLog.push(m[1]); } };
+    }
+  });
   make('point', { value: '3' });
   const guessButtons = [{ dataset: { guess: '0' }, onclick: null }, { dataset: { guess: '1' }, onclick: null }];
   const document = {
@@ -136,7 +148,7 @@ function mountPage() {
   };
   const modelSource = fs.readFileSync(path.join(root, 'model.js'), 'utf8');
   vm.runInNewContext(modelSource + '\n' + inline[0][1], { document, Number, console });
-  return { nodes, guessButtons };
+  return { nodes, guessButtons, focusLog };
 }
 test('页面交互：选择四个数据点显示双语讲解，未揭晓不泄露分数，重置恢复', () => {
   const { nodes, guessButtons } = mountPage();
@@ -242,4 +254,38 @@ test('键盘可达性：表格行可聚焦，Enter/Space 切换讲解点，其�
   nodes.rows.onclick({ target: { closest: sel => sel === 'tr[data-point]' ? { dataset: { point: '3' } } : null } });
   assert.equal(nodes.point.value, '3');
   assert.ok(nodes.explain.innerHTML.includes('数据点 11'));
+});
+test('键盘切换后焦点恢复到新渲染的选中行，鼠标与下拉切换不强制聚焦', () => {
+  const { nodes, focusLog } = mountPage();
+  // 先揭晓答案，这样键盘切换后不仅焦点恢复，讲解内容也保持已揭晓状态。
+  nodes.show.onclick();
+  const key = (key, point) => {
+    let prevented = false;
+    nodes.rows.onkeydown({ key, target: { closest: sel => sel === 'tr[data-point]' ? { dataset: { point } } : null }, preventDefault() { prevented = true; } });
+    return prevented;
+  };
+  // 未揭晓时按 Enter 选中 00：重写 tbody 后焦点必须落到新的 00 行，而不是丢失在页面上。
+  for (const keyName of ['Enter', ' ', 'Spacebar']) {
+    const points = ['0', '1', '2'];
+    const point = points[focusLog.length];
+    assert.equal(key(keyName, point), true);
+    assert.equal(nodes.point.value, point);
+    assert.equal(focusLog[focusLog.length - 1], point, `${keyName} 后焦点应回到 ${point} 行`);
+  }
+  // 重渲染后新行的 aria-current 与获得焦点的行一致，讲解面板同步。
+  const currentRows = [...nodes.rows.innerHTML.matchAll(/<tr data-point="(\d)"[^>]*aria-current="true">/g)].map(m => m[1]);
+  assert.deepEqual(currentRows, ['2']);
+  assert.ok(nodes.explain.innerHTML.includes('数据点 10'));
+  assert.equal(nodes.rows.innerHTML.includes('<tr data-point="2" tabindex="0" aria-current="true">'), true);
+  // 非切换按键不渲染、不移动焦点。
+  const before = focusLog.length;
+  assert.equal(key('Tab', '1'), false);
+  assert.equal(focusLog.length, before);
+  // 鼠标点击切换行和下拉选择不主动调用 focus()，避免抢走用户当前焦点。
+  nodes.rows.onclick({ target: { closest: sel => sel === 'tr[data-point]' ? { dataset: { point: '3' } } : null } });
+  assert.equal(nodes.point.value, '3');
+  nodes.point.value = '1';
+  nodes.point.onchange();
+  assert.equal(nodes.point.value, '1');
+  assert.equal(focusLog.length, before);
 });
