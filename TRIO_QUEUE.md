@@ -1,4 +1,4 @@
-# TRIO_QUEUE
+﻿# TRIO_QUEUE
 
 Scope: `Visualizations/xor-lab/`, `tools/test_xor_lab.cjs`, `TRIO_QUEUE.md`.
 
@@ -7,14 +7,14 @@ Scope: `Visualizations/xor-lab/`, `tools/test_xor_lab.cjs`, `TRIO_QUEUE.md`.
   - Acceptance: b > 0 且输入 00 时，h₂ 步骤注明截断；不改变任何数值结果。
 - [ ] R7 参数汇总：讲解标题可同时显示当前 f、b、w，便于对照滑块与公式。
   - Acceptance: 切换激活函数或滑块后，标题中的参数值同步更新。
-- [ ] R10 讲解分数显示与阈值判断一致：`explainRow` 显示四位小数，但步骤 5 的 `≥`/`<` 比较用原始 `score`，非网格参数下可能出现“显示 0.5 却写 < 0.5”的自相矛盾文本。
-  - Acceptance: 对任意 b、w，步骤 4 与步骤 5 出现的分数文本一致且与阈值符号不矛盾；新增回归测试覆盖一个四舍五入显示为 0.5 但原始值略低于 0.5 的参数，不改变网格内既有数值结果。
 - [ ] R11 回归覆盖补充：“猜错”路径与“直接查看后切换数据点”尚无测试。
   - Acceptance: 新增测试断言点击猜 1（默认 11 输出 0）时反馈含“再看一下 11 的分数”、不含“猜对了”，并保留“模型分对 4 / 4 个输入”；点击“直接查看”后切换数据点到 00/01，讲解保持已揭晓且不出现猜测判定文案。
 - [ ] R12 键盘操作提示：表格行已可聚焦并支持 Enter/Space 切换，但页面没有告诉键盘用户这一操作方式。
   - Acceptance: 在讲解点选择器附近增加简短可见提示（说明 Tab 聚焦行后按 Enter/Space），现有交互与布局不被破坏；测试断言提示存在且四行仍带 `tabindex="0"`。
 
 ## DONE
+- [x] R10 讲解分数显示与阈值判断一致：`explainRow` 改用 `formatScore`；默认仍按四位小数显示，只有显示值的 `≥ 0.5` 判断与原始 `score` 不一致时逐位增加小数位数（最多 15 位，仍不一致则输出原始数值文本），分数步骤与阈值步骤共用同一文本。网格内参数文本与所有数值结果不变。
+  - 验证：新增回归测试覆盖 ReLU b=1 w=-1.50001（原始 0.49999、四位小数显示 0.5）断言步骤 4/5 分数文本相同且写作 `< 0.5`、不出现“0.5 < 0.5”、不误加边界提示；另覆盖恒等映射 b=0.75 w=-2±1e-5 的文本与符号一致及默认网格文本 `0.5 ≥ 0,5`；`node --test tools/test_xor_lab.cjs` 通过（12/12）。（`.venv` 不存在，未运行 `tools/check_comments.py --strict`。）
 - [x] R9 键盘切换后的焦点保持：`rows` 的 keydown 处理器在 `render()` 重写 `tbody.innerHTML` 后，用 `rows.querySelector('tr[data-point="…"]')` 找到新行并调用 `focus()`；仅键盘路径恢复焦点，鼠标点击与下拉切换不抢焦点。
   - 验证：假 DOM 增加可追踪的 `focusLog` 与检查 `innerHTML` 的 `querySelector`；新增测试覆盖 Enter、空格、Spacebar 三种键、非切换按键不移动焦点、鼠标与下拉不调用 `focus()`、重渲染后 `aria-current` 与讲解同步；`node --test tools/test_xor_lab.cjs` 通过（11/11）。
 - [x] R1 逐步讲解（德语/中文）：`explainRow` 为 00/01/10/11 返回 5 步德语+中文文本，列出 s、h₁、h₂、分数与阈值判断。

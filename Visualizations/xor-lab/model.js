@@ -20,6 +20,21 @@ function xorRows(relu = true, offset = 1, weight = -2) {
 function formatNumber(value) {
   return String(Number(value.toFixed(4)));
 }
+// 分数显示必须和阈值判断保持一致：默认四位小数四舍五入可能把略低于 0.5 的原始值显示成 0.5，
+// 于是步骤里出现“0.5 < 0.5”这种自相矛盾的文本。只在“显示值的比较结果”与原始值不一致时，
+// 逐位增加小数位数，直到显示文本能看出真实的阈值关系；网格内的参数本来四位小数就一致，文本不会改变。
+// 返回的字符串同时用于分数步骤和阈值步骤，保证两处数字完全相同。
+function formatScore(value) {
+  let text = formatNumber(value);
+  if ((Number(text) >= 0.5) !== (value >= 0.5)) {
+    for (let digits = 5; digits <= 15; digits++) {
+      text = String(Number(value.toFixed(digits)));
+      if ((Number(text) >= 0.5) === (value >= 0.5)) return text;
+    }
+    return String(value);
+  }
+  return text;
+}
 // 为“一个已选中的数据点”生成德语、中文对照的逐步讲解。
 // row 必须是 xorRows 返回的对象之一，携带 x、y、h1、h2、score、output、target。
 // relu、offset、weight 与生成 row 时使用的参数一致，仅用于在文本里复现公式。
@@ -33,7 +48,7 @@ function explainRow(row, relu = true, offset = 1, weight = -2) {
   const h1 = formatNumber(row.h1);
   const h2 = formatNumber(row.h2);
   const shifted = formatNumber(row.x + row.y - offset);
-  const score = formatNumber(row.score);
+  const score = formatScore(row.score);
   const offsetText = formatNumber(offset);
   const weightText = formatNumber(weight);
   // 阈值固定为 0.5，且判定条件是“大于等于”，等于 0.5 时也预测 1。

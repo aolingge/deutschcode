@@ -115,6 +115,44 @@ test('分数恰好等于 0.5 时讲解注明边界，低于阈值时不注明', 
   assert.ok(!normalStep.de.includes('genau auf der Schwelle'));
   assert.ok(!normalStep.zh.includes('正好等于阈值'));
 });
+test('讲解中分数显示与阈值符号一致：四舍五入到 0.5 但原始值略低于 0.5 时不出现“0.5 < 0.5”', () => {
+  const explainRow = rows.explainRow;
+  // ReLU、b=1、w=-1.50001：输入 11 的原始分数是 2 + (-1.50001) = 0.49999，低于阈值；
+  // 但四位小数四舍五入后会显示成 0.5，旧文本会写成“0.5 < 0.5”。
+  const row = rows(true, 1, -1.50001)[3];
+  assert.ok(row.score < 0.5 && Number(row.score.toFixed(4)) === 0.5);
+  assert.equal(row.output, 0);
+  const info = explainRow(row, true, 1, -1.50001);
+  const scoreStep = info.steps[3];
+  const thresholdStep = info.steps[4];
+  // 步骤 4（分数）与步骤 5（阈值）必须使用同一个分数文本。
+  const scoreDe = scoreStep.de.split(' = ').pop().replace(/\.$/, '');
+  const scoreZh = scoreStep.zh.split(' = ').pop().replace(/。$/, '');
+  assert.equal(scoreDe, scoreZh);
+  assert.ok(thresholdStep.de.includes(`Schwelle: ${scoreDe} < 0,5`), `德语阈值步骤应与真实分数一致：${thresholdStep.de}`);
+  assert.ok(thresholdStep.zh.includes(`阈值：${scoreZh} < 0.5`), `中文阈值步骤应与真实分数一致：${thresholdStep.zh}`);
+  assert.ok(!thresholdStep.de.includes('0.5 <') && !thresholdStep.de.includes('0,5 <'));
+  assert.ok(!thresholdStep.zh.includes('0.5 <'));
+  assert.equal(Number(scoreDe) < 0.5, true);
+  // 阈值提示只在原始分数恰好等于 0.5 时出现，这里略低于 0.5，不应出现。
+  assert.ok(!thresholdStep.de.includes('genau auf der Schwelle'));
+  assert.ok(!thresholdStep.zh.includes('正好等于阈值'));
+  // 同理在恒等映射的非网格参数下检查步骤 4 与步骤 5 文本一致且符号不矛盾。
+  for (const delta of [-1e-5, 1e-5]) {
+    const b = 0.75, w = -2 + delta;
+    const r = rows(false, b, w)[1];
+    const i = explainRow(r, false, b, w);
+    const text = i.steps[3].de.split(' = ').pop().replace(/\.$/, '');
+    const symbol = r.score >= 0.5 ? '≥' : '<';
+    assert.ok(i.steps[4].de.includes(`Schwelle: ${text} ${symbol} 0,5`));
+    assert.ok(i.steps[4].zh.includes(`阈值：${text} ${r.score >= 0.5 ? '≥' : '<'} 0.5`));
+    assert.equal(Number(text) >= 0.5, r.score >= 0.5);
+  }
+  // 网格内参数的显示文本保持四位小数格式不变。
+  const gridInfo = explainRow(rows(true, 1, -1.5)[3], true, 1, -1.5);
+  assert.ok(gridInfo.steps[3].de.includes('= 0.5.'));
+  assert.ok(gridInfo.steps[4].de.includes('Schwelle: 0.5 ≥ 0,5'));
+});
 // 用最小假 DOM 直接运行页面内联脚本，验证选择、猜测、查看、重置逻辑，无需安装浏览器依赖。
 function mountPage() {
   const root = path.resolve(__dirname, '..', 'Visualizations', 'xor-lab');
