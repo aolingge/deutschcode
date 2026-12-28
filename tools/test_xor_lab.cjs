@@ -88,6 +88,33 @@ test('滑块网格中所有 0.5 边界点都预测为 1，邻近下方点为 0',
   assert.equal(rows(false, .75, -2.25)[1].score, .4375);
   assert.equal(rows(false, .75, -2.25)[1].output, 0);
 });
+test('分数恰好等于 0.5 时讲解注明边界，低于阈值时不注明', () => {
+  const explainRow = rows.explainRow;
+  // ReLU、b=1、w=-1.5：输入 11 的分数是 2 + 1 × (-1.5) = 0.5，正好落在阈值上。
+  const boundary = rows(true, 1, -1.5)[3];
+  assert.equal(boundary.score, 0.5);
+  const boundaryInfo = explainRow(boundary, true, 1, -1.5);
+  const boundaryStep = boundaryInfo.steps[4];
+  assert.ok(boundaryStep.de.includes('genau auf der Schwelle') && boundaryStep.de.includes('≥ 0,5'), '边界德语提示缺失');
+  assert.ok(boundaryStep.zh.includes('正好等于阈值') && boundaryStep.zh.includes('≥ 0.5'), '边界中文提示缺失');
+  assert.ok(boundaryStep.de.includes('1') && boundaryStep.zh.includes('1'));
+  // 同一设置降到 w=-1.75：输入 11 的分数是 0.25，低于阈值，不应出现边界提示。
+  const below = rows(true, 1, -1.75)[3];
+  assert.equal(below.score, 0.25);
+  const belowStep = explainRow(below, true, 1, -1.75).steps[4];
+  assert.ok(!belowStep.de.includes('genau auf der Schwelle'));
+  assert.ok(!belowStep.zh.includes('正好等于阈值'));
+  // 恒等映射、b=0.75、w=-2：输入 01 时 h₁=1、h₂=0.25，分数为 1 + (-2) × 0.25 = 0.5。
+  const identityBoundary = rows(false, 0.75, -2)[1];
+  assert.equal(identityBoundary.score, 0.5);
+  const identityStep = explainRow(identityBoundary, false, 0.75, -2).steps[4];
+  assert.ok(identityStep.de.includes('genau auf der Schwelle'));
+  assert.ok(identityStep.zh.includes('正好等于阈值'));
+  // 非边界点（默认 11 分数为 0）不包含提示。
+  const normalStep = explainRow(rows(true, 1, -2)[3], true, 1, -2).steps[4];
+  assert.ok(!normalStep.de.includes('genau auf der Schwelle'));
+  assert.ok(!normalStep.zh.includes('正好等于阈值'));
+});
 // 用最小假 DOM 直接运行页面内联脚本，验证选择、猜测、查看、重置逻辑，无需安装浏览器依赖。
 function mountPage() {
   const root = path.resolve(__dirname, '..', 'Visualizations', 'xor-lab');

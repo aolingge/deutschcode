@@ -5,10 +5,10 @@ Scope: `Visualizations/xor-lab/`, `tools/test_xor_lab.cjs`, `TRIO_QUEUE.md`.
 ## READY
 - [ ] R5 ReLU 截断说明：当 s < 0 或 s − b < 0 时，讲解只显示 f(负数) = 0，可补充“负数被截成 0”的一句德语/中文说明。
   - Acceptance: b > 0 且输入 00 时，h₂ 步骤注明截断；不改变任何数值结果。
-- [ ] R6 边界提示：当分数恰好等于 0.5 时，讲解和表格可显式标注“等于阈值，仍预测 1”。
-  - Acceptance: 默认 ReLU 下 w=-1.5 时，11 的讲解包含边界提示；w=-1.75 时不包含。
 - [ ] R7 参数汇总：讲解标题可同时显示当前 f、b、w，便于对照滑块与公式。
   - Acceptance: 切换激活函数或滑块后，标题中的参数值同步更新。
+- [ ] R8 键盘可达性：表格讲解行目前只能鼠标点击，应为 tr 增加 tabindex 与 Enter/Space 切换。
+  - Acceptance: 假 DOM 与真实内联脚本下，带 data-point 的行可聚焦，触发 Enter 或 Space 后选中行与讲解面板切换到该数据点；鼠标点击行为不变。
 
 ## DONE
 - [x] R1 逐步讲解（德语/中文）：`explainRow` 为 00/01/10/11 返回 5 步德语+中文文本，列出 s、h₁、h₂、分数与阈值判断。
@@ -19,6 +19,8 @@ Scope: `Visualizations/xor-lab/`, `tools/test_xor_lab.cjs`, `TRIO_QUEUE.md`.
   - 验证：`node --test tools/test_xor_lab.cjs` 通过（7/7）。
 - [x] R4 选中行高亮：表格选中行加 `aria-current="true"` 并配背景色/左侧色条；下拉切换、点击行、滑块重算、重置均只标记当前讲解数据点。
   - 验证：新增回归测试“选中行高亮”，断言初始 11、切换 00、点击 10、重算后、重置后均只有一个 `aria-current` 且落在正确行；`node --test tools/test_xor_lab.cjs` 通过（8/8）。
+- [x] R6 边界提示：`explainRow` 在分数恰好等于 0.5 时于阈值步骤追加德语/中文边界提示（“genau auf der Schwelle … ≥ 0,5”/“正好等于阈值……仍然预测 1”），低于或高于阈值时不添加，不改变任何数值与交互。
+  - 验证：新增回归测试覆盖 ReLU b=1 w=-1.5（11 分数 0.5）、w=-1.75（分数 0.25）、恒等映射 b=0.75 w=-2（01 分数 0.5）及默认非边界点；`node --test tools/test_xor_lab.cjs` 通过（9/9）。
 
 ## BLOCKED
 - 无

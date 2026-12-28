@@ -38,6 +38,8 @@ function explainRow(row, relu = true, offset = 1, weight = -2) {
   const weightText = formatNumber(weight);
   // 阈值固定为 0.5，且判定条件是“大于等于”，等于 0.5 时也预测 1。
   const reached = row.score >= 0.5;
+  // 恰好落在阈值上时，在最后一步追加一句双语边界提示，避免误以为要严格大于 0.5。
+  const atThreshold = row.score === 0.5;
   const correct = row.output === row.target;
   const steps = [
     {
@@ -57,8 +59,8 @@ function explainRow(row, relu = true, offset = 1, weight = -2) {
       zh: `分数 = h₁ + w × h₂ = ${h1} + (${weightText}) × ${h2} = ${score}。`
     },
     {
-      de: `Schwelle: ${score} ${reached ? '≥' : '<'} 0,5 → Vorhersage ${row.output}; Ziel ${row.target} → ${correct ? 'richtig' : 'falsch'}.`,
-      zh: `阈值：${score} ${reached ? '≥' : '<'} 0.5 → 预测 ${row.output}；目标 ${row.target} → ${correct ? '正确' : '错误'}。`
+      de: `Schwelle: ${score} ${reached ? '≥' : '<'} 0,5 → Vorhersage ${row.output}; Ziel ${row.target} → ${correct ? 'richtig' : 'falsch'}.` + (atThreshold ? ' Der Score liegt genau auf der Schwelle; die Regel „≥ 0,5“ sagt weiterhin 1 voraus.' : ''),
+      zh: `阈值：${score} ${reached ? '≥' : '<'} 0.5 → 预测 ${row.output}；目标 ${row.target} → ${correct ? '正确' : '错误'}。` + (atThreshold ? '分数正好等于阈值；按“≥ 0.5”的规则仍然预测 1。' : '')
     }
   ];
   return {
