@@ -483,3 +483,23 @@ test('讲解点选择器附近有可见键盘操作提示，表格四行仍可�
   assert.deepEqual([...nodes.rows.innerHTML.matchAll(/<tr data-point="(\d)"[^>]*aria-current="true">/g)].map(m => m[1]), ['3']);
   assert.ok(nodes.explain.innerHTML.includes('先猜一猜'));
 });
+test('表格带可访问名称说明用途，表头与可聚焦行保持不变', () => {
+  const root = path.resolve(__dirname, '..', 'Visualizations', 'xor-lab');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  // <caption> 是表格的可访问名称来源；视觉隐藏样式确保它只给屏幕阅读器读，不改变页面布局。
+  const caption = /<table[^>]*>\s*<caption([^>]*)>([\s\S]*?)<\/caption>/.exec(html);
+  assert.ok(caption, '表格缺少 <caption> 可访问名称');
+  assert.match(caption[1], /\bclass="sr-only"/, 'caption 应使用视觉隐藏样式以免影响布局');
+  assert.match(caption[2], /输入/, '名称应说明表格列出输入');
+  assert.match(caption[2], /分数/, '名称应说明表格列出分数');
+  assert.match(caption[2], /预测/, '名称应说明表格列出预测');
+  assert.match(html, /\.sr-only\{[^}]*clip:/, '缺少视觉隐藏 .sr-only 样式');
+  // 表头仍为 6 个且带 scope="col"。
+  const headers = [...html.matchAll(/<th([^>]*)>([^<]*)<\/th>/g)];
+  assert.equal(headers.length, 6);
+  for (const h of headers) assert.match(h[1], /\bscope="col"/);
+  // caption 改动不影响四行 tabindex="0" 与初始未揭晓状态。
+  const { nodes } = mountPage();
+  assert.equal((nodes.rows.innerHTML.match(/<tr data-point="\d" tabindex="0"/g) || []).length, 4);
+  assert.ok(nodes.explain.innerHTML.includes('先猜一猜'));
+});

@@ -7,14 +7,14 @@ Scope: `Visualizations/xor-lab/`, `tools/test_xor_lab.cjs`, `TRIO_QUEUE.md`.
   - Acceptance: 新增测试断言点击猜 1（默认 11 输出 0）时反馈含“再看一下 11 的分数”、不含“猜对了”，并保留“模型分对 4 / 4 个输入”；点击“直接查看”后切换数据点到 00/01，讲解保持已揭晓且不出现猜测判定文案。
 - [ ] R14 未揭晓状态下切换数据点不泄露分数：现有测试只覆盖揭晓后切换，缺少未揭晓时用下拉、表格点击、键盘 Enter/Space 在四个数据点间切换的回归。
   - Acceptance: 新增测试在未揭晓（以及滑块重算重新隐藏后）分别用下拉、点击行、Enter、Space 切换四个数据点，断言表格分数/预测列始终为 `?`、讲解面板保持“先猜一猜”提示且不含 `Score` 或 `分数 =`，选中行 `aria-current` 仍正确同步。
-- [ ] R16 表格可访问名称：`index.html` 的 `<table>` 没有 `<caption>` 或 `aria-label`，屏幕阅读器只能逐列读表头，无法得知这张表列出四个输入及其隐藏单元、分数、预测与目标。
-  - Acceptance: 为表格添加简短可访问名称（优先 `<caption>`，若用视觉隐藏样式则不影响现有布局），写明表格用途；新增测试断言名称存在、包含“输入/分数/预测”等关键信息，并断言 6 个表头 `scope="col"` 与四行 `tabindex="0"` 保持不变。
 - [ ] R17 表格行与键盘提示语义关联：可聚焦的 `<tr data-point>` 没有 `aria-describedby="keyboardHint"`，屏幕阅读器用户 Tab 到某行时听不到 Enter/空格可切换讲解点的说明。
   - Acceptance: 在 `render()` 渲染每行时添加 `aria-describedby="keyboardHint"`，且 `#keyboardHint` 仍存在；新增测试断言四行都带该属性、提示元素存在且 Enter/Space 切换与 `aria-current` 同步行为不变。
 - [ ] R18 滑块数值输出关联：`<output id="biasLabel">` 与 `<output id="weightLabel">` 没有 `for="bias"` / `for="weight"`，辅助技术不一定能把显示的数值识别为对应滑块的输出。
   - Acceptance: 两个 `<output>` 分别添加 `for` 指向对应滑块 id，保持现有标签包裹结构；新增测试断言 `for` 属性正确、滑块输入后 `biasLabel`/`weightLabel` 文本仍随当前值更新且布局与交互不变。
 
 ## DONE
+- [x] R16 表格可访问名称：`index.html` 的 `<table>` 新增 `<caption class="sr-only">四个输入及其隐藏单元、分数、预测与目标对照表</caption>`，并添加 `.sr-only` 视觉隐藏样式，屏幕阅读器可获知表格用途且不影响现有布局与交互。
+  - 验证：新增回归测试断言 `<caption>` 存在且带 `sr-only` 类、名称含“输入”“分数”“预测”、`.sr-only` 样式含 `clip`；同时断言 6 个表头仍带 `scope="col"`、四行仍带 `tabindex="0"`、初始保持未揭晓；`node --test tools/test_xor_lab.cjs` 通过（18/18）。（`.venv` 不存在，未运行 `tools/check_comments.py --strict`。）
 - [x] R12 键盘操作提示：`index.html` 在讲解点选择器与 `#explain` 之间新增可见提示段落 `#keyboardHint`（说明用 Tab 聚焦表格行、按 Enter 或空格切换讲解点），仅增加 `.hint` 颜色字号样式，现有交互与布局不变。
   - 验证：新增回归测试断言提示位于 `<select id="point">` 与 `#explain` 之间、未被 hidden/内联样式隐藏且含 `Tab`、`Enter`、`空格`，并断言四行仍带 `tabindex="0"`、初始选中 11、讲解保持未揭晓；`node --test tools/test_xor_lab.cjs` 通过（17/17）。（`.venv` 不存在，未运行 `tools/check_comments.py --strict`。）
 - [x] R15 表格表头语义：`index.html` 表头 6 个 `<th>` 均加上 `scope="col"`，屏幕阅读器可把列标题与数据单元格关联。
