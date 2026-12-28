@@ -376,3 +376,41 @@ test('键盘切换后焦点恢复到新渲染的选中行，鼠标与下拉切�
   assert.equal(nodes.point.value, '1');
   assert.equal(focusLog.length, before);
 });
+test('讲解标题显示当前激活函数 f、偏移 b 与权重 w，并随滑块和切换数据点同步', () => {
+  const { nodes, guessButtons } = mountPage();
+  const header = () => nodes.explain.innerHTML.split('</strong>')[0];
+  // 未揭晓时只有提示，不显示参数标题。
+  assert.ok(!header().includes('f = '));
+  // 揭晓默认参数：f = ReLU、b = 1、w = -2。
+  guessButtons[0].onclick();
+  assert.ok(header().includes('数据点 11'));
+  assert.ok(header().includes('f = ReLU'), `默认标题应显示 f = ReLU：${header()}`);
+  assert.ok(header().includes('b = 1'));
+  assert.ok(header().includes('w = -2'));
+  // 拖动滑块后重新揭晓：标题参数同步更新为新值，不残留旧值。
+  nodes.bias.value = '0.75';
+  nodes.weight.value = '-1.5';
+  nodes.settings.oninput();
+  assert.ok(!header().includes('f = '), '重算后未揭晓不应保留参数标题');
+  nodes.show.onclick();
+  assert.ok(header().includes('b = 0.75'), `b 应更新为 0.75：${header()}`);
+  assert.ok(header().includes('w = -1.5'), `w 应更新为 -1.5：${header()}`);
+  assert.ok(!header().includes('b = 1　') && !header().includes('w = -2'), `不应残留旧参数：${header()}`);
+  assert.ok(header().includes('f = ReLU'));
+  // 切换激活函数：标题中的 f 改为恒等映射，其余参数继续跟随滑块。
+  nodes.activation.selectedIndex = 1;
+  nodes.bias.value = '2';
+  nodes.weight.value = '1';
+  nodes.settings.oninput();
+  nodes.show.onclick();
+  assert.ok(header().includes('f = 恒等映射'), `恒等映射标题应显示 f = 恒等映射：${header()}`);
+  assert.ok(!header().includes('f = ReLU'));
+  assert.ok(header().includes('b = 2') && header().includes('w = 1'));
+  // 切换数据点后标题保留当前参数并更新数据点与隐藏单元。
+  nodes.point.value = '1';
+  nodes.point.onchange();
+  assert.ok(header().includes('数据点 01'));
+  assert.ok(header().includes('f = 恒等映射') && header().includes('b = 2') && header().includes('w = 1'));
+  // 恒等映射、b=2、输入 01：h₁ = f(1) = 1，h₂ = f(1 − 2) = −1。
+  assert.ok(header().includes('h₁ = 1') && header().includes('h₂ = -1'), `隐藏单元应随数据点更新：${header()}`);
+});
