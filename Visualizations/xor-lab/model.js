@@ -44,10 +44,14 @@ function explainRow(row, relu = true, offset = 1, weight = -2) {
   // 激活函数名称要在两种语言里分别写出，不能把德语词直接混进中文句子。
   const activation = relu ? { de: 'ReLU', zh: 'ReLU' } : { de: 'Identität', zh: '恒等映射' };
   // 三个关键标量先格式化成文本，保证步骤和汇总里的数字一致。
-  const s = formatNumber(row.x + row.y);
+  // rawS、rawShifted 保留未格式化的原始值，只用于判断 ReLU 是否真的截断了负数，
+  // 不参与任何显示数字或分数计算；格式化后的 s、shifted 仍照旧用于步骤文本。
+  const rawS = row.x + row.y;
+  const rawShifted = rawS - offset;
+  const s = formatNumber(rawS);
   const h1 = formatNumber(row.h1);
   const h2 = formatNumber(row.h2);
-  const shifted = formatNumber(row.x + row.y - offset);
+  const shifted = formatNumber(rawShifted);
   const score = formatScore(row.score);
   const offsetText = formatNumber(offset);
   const weightText = formatNumber(weight);
@@ -62,12 +66,14 @@ function explainRow(row, relu = true, offset = 1, weight = -2) {
       zh: `输入 (x₁, x₂) = (${row.x}, ${row.y})：s = x₁ + x₂ = ${row.x} + ${row.y} = ${s}。`
     },
     {
-      de: `Verstecktes Neuron h₁ = f(s) = f(${s}) = ${h1} mit f = ${activation.de}.`,
-      zh: `隐藏单元 h₁ = f(s) = f(${s}) = ${h1}，其中 f 为${activation.zh}。`
+      // 只在 ReLU 且输入确实为负时追加截断说明；恒等映射保留负值，不能误称被截成 0。
+      de: `Verstecktes Neuron h₁ = f(s) = f(${s}) = ${h1} mit f = ${activation.de}.` + (relu && rawS < 0 ? ` Der negative Wert ${s} wird durch ReLU auf 0 abgeschnitten.` : ''),
+      zh: `隐藏单元 h₁ = f(s) = f(${s}) = ${h1}，其中 f 为${activation.zh}。` + (relu && rawS < 0 ? `负值 ${s} 被 ReLU 截断为 0。` : '')
     },
     {
-      de: `Verstecktes Neuron h₂ = f(s − b) = f(${s} − ${offsetText}) = f(${shifted}) = ${h2}.`,
-      zh: `隐藏单元 h₂ = f(s − b) = f(${s} − ${offsetText}) = f(${shifted}) = ${h2}。`
+      // 默认 b=1、输入 00 时 s − b = −1：这里同样要说明 ReLU 把负值截成 0，数值本身不变。
+      de: `Verstecktes Neuron h₂ = f(s − b) = f(${s} − ${offsetText}) = f(${shifted}) = ${h2}.` + (relu && rawShifted < 0 ? ` Der negative Wert ${shifted} wird durch ReLU auf 0 abgeschnitten.` : ''),
+      zh: `隐藏单元 h₂ = f(s − b) = f(${s} − ${offsetText}) = f(${shifted}) = ${h2}。` + (relu && rawShifted < 0 ? `负值 ${shifted} 被 ReLU 截断为 0。` : '')
     },
     {
       de: `Score = h₁ + w × h₂ = ${h1} + (${weightText}) × ${h2} = ${score}.`,

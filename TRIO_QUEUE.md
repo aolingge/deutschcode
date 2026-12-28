@@ -3,8 +3,6 @@
 Scope: `Visualizations/xor-lab/`, `tools/test_xor_lab.cjs`, `TRIO_QUEUE.md`.
 
 ## READY
-- [ ] R5 ReLU 截断说明：当 s < 0 或 s − b < 0 时，讲解只显示 f(负数) = 0，可补充“负数被截成 0”的一句德语/中文说明。
-  - Acceptance: b > 0 且输入 00 时，h₂ 步骤注明截断；不改变任何数值结果。
 - [ ] R7 参数汇总：讲解标题可同时显示当前 f、b、w，便于对照滑块与公式。
   - Acceptance: 切换激活函数或滑块后，标题中的参数值同步更新。
 - [ ] R11 回归覆盖补充：“猜错”路径与“直接查看后切换数据点”尚无测试。
@@ -13,6 +11,8 @@ Scope: `Visualizations/xor-lab/`, `tools/test_xor_lab.cjs`, `TRIO_QUEUE.md`.
   - Acceptance: 在讲解点选择器附近增加简短可见提示（说明 Tab 聚焦行后按 Enter/Space），现有交互与布局不被破坏；测试断言提示存在且四行仍带 `tabindex="0"`。
 
 ## DONE
+- [x] R5 ReLU 截断说明：`explainRow` 在 ReLU 且 `s < 0`（h₁ 步骤）或 `s − b < 0`（h₂ 步骤）时，在对应步骤追加德语/中文“负值被截成 0”说明；非负输入与恒等映射不追加，所有数值、步骤数量和交互不变。
+  - 验证：新增回归测试覆盖默认 b=1 输入 00（`f(-1) = 0` 含德中截断提示、hidden/score/output 不变）、b=0.25 输入 00（`f(-0.25) = 0`）、b=0 输入 00 与输入 01 不提示、恒等映射 `f(-1) = -1` 不误提示，以及合成负和行验证 h₁/h₂ 两步提示；`node --test tools/test_xor_lab.cjs` 通过（13/13）。（`.venv` 不存在，未运行 `tools/check_comments.py --strict`。）
 - [x] R10 讲解分数显示与阈值判断一致：`explainRow` 改用 `formatScore`；默认仍按四位小数显示，只有显示值的 `≥ 0.5` 判断与原始 `score` 不一致时逐位增加小数位数（最多 15 位，仍不一致则输出原始数值文本），分数步骤与阈值步骤共用同一文本。网格内参数文本与所有数值结果不变。
   - 验证：新增回归测试覆盖 ReLU b=1 w=-1.50001（原始 0.49999、四位小数显示 0.5）断言步骤 4/5 分数文本相同且写作 `< 0.5`、不出现“0.5 < 0.5”、不误加边界提示；另覆盖恒等映射 b=0.75 w=-2±1e-5 的文本与符号一致及默认网格文本 `0.5 ≥ 0,5`；`node --test tools/test_xor_lab.cjs` 通过（12/12）。（`.venv` 不存在，未运行 `tools/check_comments.py --strict`。）
 - [x] R9 键盘切换后的焦点保持：`rows` 的 keydown 处理器在 `render()` 重写 `tbody.innerHTML` 后，用 `rows.querySelector('tr[data-point="…"]')` 找到新行并调用 `focus()`；仅键盘路径恢复焦点，鼠标点击与下拉切换不抢焦点。

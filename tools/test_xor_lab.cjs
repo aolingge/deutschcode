@@ -153,6 +153,55 @@ test('讲解中分数显示与阈值符号一致：四舍五入到 0.5 但原始
   assert.ok(gridInfo.steps[3].de.includes('= 0.5.'));
   assert.ok(gridInfo.steps[4].de.includes('Schwelle: 0.5 ≥ 0,5'));
 });
+test('ReLU 截断提示：负的自变量注明被截成 0，非负输入与恒等映射不提示且数值不变', () => {
+  const explainRow = rows.explainRow;
+  // ReLU、b=1、输入 00：s=0 非负，但 s − b = −1 被截成 0，只有 h₂ 步骤需要说明截断。
+  const truncated = explainRow(rows(true, 1, -2)[0], true, 1, -2);
+  const h1Step = truncated.steps[1];
+  const h2Step = truncated.steps[2];
+  assert.ok(h1Step.de.includes('f(0) = 0') && !h1Step.de.includes('abgeschnitten'));
+  assert.ok(h1Step.zh.includes('f(0) = 0') && !h1Step.zh.includes('截断'));
+  assert.ok(h2Step.de.includes('f(-1) = 0'), `应为 f(-1) = 0：${h2Step.de}`);
+  assert.ok(h2Step.zh.includes('f(-1) = 0'), `应为 f(-1) = 0：${h2Step.zh}`);
+  assert.ok(h2Step.de.includes('Der negative Wert -1 wird durch ReLU auf 0 abgeschnitten.'), `德语截断提示缺失：${h2Step.de}`);
+  assert.ok(h2Step.zh.includes('负值 -1 被 ReLU 截断为 0。'), `中文截断提示缺失：${h2Step.zh}`);
+  // 追加说明不能改变讲解对象里的任何数值结果与步骤数量。
+  assert.equal(truncated.steps.length, 5);
+  assert.deepEqual(truncated.hidden, { h1: 0, h2: 0 });
+  assert.equal(truncated.score, 0);
+  assert.equal(truncated.output, 0);
+  assert.equal(truncated.target, 0);
+  assert.equal(truncated.correct, true);
+  // 非整数偏移 b=0.25 同样触发截断提示：s − b = −0.25 被截成 0。
+  const smallB = explainRow(rows(true, 0.25, -2)[0], true, 0.25, -2);
+  assert.ok(smallB.steps[2].de.includes('f(-0.25) = 0') && smallB.steps[2].de.includes('Der negative Wert -0.25 wird durch ReLU auf 0 abgeschnitten.'));
+  assert.ok(smallB.steps[2].zh.includes('f(-0.25) = 0') && smallB.steps[2].zh.includes('负值 -0.25 被 ReLU 截断为 0。'));
+  assert.equal(smallB.hidden.h2, 0);
+  // b=0 时 s − b = 0 恰好等于 0，不是负数，因此不出现截断提示。
+  const zeroB = explainRow(rows(true, 0, -2)[0], true, 0, -2);
+  assert.ok(zeroB.steps[2].de.includes('f(0) = 0'));
+  assert.ok(!zeroB.steps[2].de.includes('abgeschnitten'));
+  assert.ok(!zeroB.steps[2].zh.includes('截断'));
+  // ReLU、输入 01、b=1：s=1 且 s − b = 0，两步自变量都非负，都不应提示截断。
+  const nonNegative = explainRow(rows(true, 1, -2)[1], true, 1, -2);
+  for (const step of nonNegative.steps) {
+    assert.ok(!step.de.includes('abgeschnitten'));
+    assert.ok(!step.zh.includes('截断'));
+  }
+  // 恒等映射、b=1、输入 00：s − b = −1 原样保留为 h₂ = −1，不能误称负值被截成 0。
+  const identity = explainRow(rows(false, 1, -2)[0], false, 1, -2);
+  assert.ok(identity.steps[2].de.includes('f(-1) = -1'));
+  assert.ok(identity.steps[2].zh.includes('f(-1) = -1'));
+  assert.ok(!identity.steps[2].de.includes('abgeschnitten'));
+  assert.ok(!identity.steps[2].zh.includes('截断'));
+  // 合成一个 s 为负的行，验证 h₁ 步骤也会说明截断，而分数仍按 f(s)=0 计算。
+  const negativeSum = explainRow({ x: -1, y: 0, h1: 0, h2: 0, score: 0, output: 0, target: 0 }, true, 1, -2);
+  assert.ok(negativeSum.steps[1].de.includes('f(-1) = 0') && negativeSum.steps[1].de.includes('abgeschnitten'));
+  assert.ok(negativeSum.steps[1].zh.includes('f(-1) = 0') && negativeSum.steps[1].zh.includes('截断'));
+  assert.ok(negativeSum.steps[2].de.includes('f(-2) = 0') && negativeSum.steps[2].de.includes('abgeschnitten'));
+  assert.ok(negativeSum.steps[2].zh.includes('f(-2) = 0') && negativeSum.steps[2].zh.includes('截断'));
+  assert.equal(negativeSum.score, 0);
+});
 // 用最小假 DOM 直接运行页面内联脚本，验证选择、猜测、查看、重置逻辑，无需安装浏览器依赖。
 function mountPage() {
   const root = path.resolve(__dirname, '..', 'Visualizations', 'xor-lab');
