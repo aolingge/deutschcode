@@ -86,7 +86,7 @@ function render(guess){
     const info=explainRow(row,relu,b,w);
     // 讲解标题同时列出当前参数 f、b、w，方便对照上方滑块与下方公式；数值用 formatNumber 显示，避免浮点尾数。
     const params='f = '+(relu?'ReLU':'恒等映射')+'　b = '+formatNumber(b)+'　w = '+formatNumber(w);
-    el('explain').innerHTML='<strong>数据点 '+(''+row.x+row.y)+'　'+params+'　h₁ = '+info.hidden.h1+'　h₂ = '+info.hidden.h2+'　分数 = '+info.score+'</strong><ol>'+
+    el('explain').innerHTML='<strong>数据点 '+(''+row.x+row.y)+'　'+params+'　h₁ = '+formatNumber(info.hidden.h1)+'　h₂ = '+formatNumber(info.hidden.h2)+'　分数 = '+formatScore(info.score)+'</strong><ol>'+
       info.steps.map(s=>'<li><div class="de" lang="de">'+s.de+'</div><div class="zh" lang="zh-CN">'+s.zh+'</div></li>').join('')+'</ol>';
   }
   el('why').textContent=!relu?'恒等映射把三个位置排成一条直线。中间点夹在两个圆点之间，一条分类边界无法单独分出它。':'ReLU 把负数截成 0。试试 b = 1、w = −2，再看输入 11 的两项如何抵消。';

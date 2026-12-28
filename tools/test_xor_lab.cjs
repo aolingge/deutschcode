@@ -414,3 +414,35 @@ test('讲解标题显示当前激活函数 f、偏移 b 与权重 w，并随滑�
   // 恒等映射、b=2、输入 01：h₁ = f(1) = 1，h₂ = f(1 − 2) = −1。
   assert.ok(header().includes('h₁ = 1') && header().includes('h₂ = -1'), `隐藏单元应随数据点更新：${header()}`);
 });
+test('讲解标题的隐藏单元与分数使用和步骤相同的格式化结果，不出现原始浮点尾数', () => {
+  const { nodes } = mountPage();
+  const header = () => nodes.explain.innerHTML.split('</strong>')[0];
+  // 恒等映射、b=0.3、w=-2、输入 01：h₁=1，h₂=0.7，原始分数为 1 + (-2) × 0.7 = -0.3999999999999999。
+  nodes.activation.selectedIndex = 1;
+  nodes.bias.value = '0.3';
+  nodes.weight.value = '-2';
+  nodes.settings.oninput();
+  nodes.point.value = '1';
+  nodes.point.onchange();
+  nodes.show.onclick();
+  const rawScore = rows(false, 0.3, -2)[1].score;
+  assert.notEqual(String(rawScore), '-0.4');
+  assert.ok(header().includes('h₁ = 1'), `标题应显示格式化后的 h₁：${header()}`);
+  assert.ok(header().includes('h₂ = 0.7'), `标题应显示格式化后的 h₂：${header()}`);
+  assert.ok(header().includes('分数 = -0.4'), `标题分数应格式化为 -0.4：${header()}`);
+  assert.ok(!header().includes(String(rawScore)), `标题不应出现原始浮点尾数：${header()}`);
+  // 标题里的分数文本必须与步骤 4（分数）和步骤 5（阈值）完全一致。
+  const headerScore = /分数 = ([^<]+)/.exec(header())[1];
+  assert.equal(headerScore, '-0.4');
+  const stepScore = /Score = [^<]*? = (-?[0-9.]+)\./.exec(nodes.explain.innerHTML)[1];
+  const thresholdScore = /Schwelle: ([^ ]+) </.exec(nodes.explain.innerHTML)[1];
+  assert.equal(stepScore, headerScore);
+  assert.equal(thresholdScore, headerScore);
+  // 网格参数下的现有显示不变：默认 ReLU、b=1、w=-2、输入 11 标题显示 h₁=2、h₂=1、分数=0。
+  const grid = mountPage();
+  const gridHeader = () => grid.nodes.explain.innerHTML.split('</strong>')[0];
+  grid.guessButtons[0].onclick();
+  assert.ok(gridHeader().includes('h₁ = 2'), `网格参数标题应显示 h₁ = 2：${gridHeader()}`);
+  assert.ok(gridHeader().includes('h₂ = 1'), `网格参数标题应显示 h₂ = 1：${gridHeader()}`);
+  assert.ok(gridHeader().includes('分数 = 0'), `网格参数标题应显示分数 = 0：${gridHeader()}`);
+});
