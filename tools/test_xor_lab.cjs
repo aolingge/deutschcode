@@ -1,6 +1,9 @@
 // 在仓库根目录执行 node --test tools/test_xor_lab.cjs。无需安装 npm 包。
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 const rows = require('../Visualizations/xor-lab/model.js');
 test('默认权重实现异或，两个正例映射到同一位置', () => {
   const values = rows();
@@ -17,4 +20,129 @@ test('分数刚好等于 0.5 时也算 1', () => {
   // 对 11，分数是 2 + w；对比边界及其下方一个步长。
   assert.equal(rows(true,1,-1.5)[3].output,1);
   assert.equal(rows(true,1,-1.75)[3].output,0);
+});
+test('四个输入都有德语/中文逐步讲解，列出隐藏单元和分数', () => {
+  const explainRow = rows.explainRow;
+  assert.equal(typeof explainRow, 'function');
+  for (const [relu, nameDe, nameZh] of [[true, 'ReLU', 'ReLU'], [false, 'Identität', '恒等映射']]) {
+    const data = rows(relu, 1, -2);
+    for (const row of data) {
+      const info = explainRow(row, relu, 1, -2);
+      assert.equal(info.steps.length, 5);
+      assert.deepEqual(info.hidden, { h1: row.h1, h2: row.h2 });
+      assert.equal(info.score, row.score);
+      assert.equal(info.output, row.output);
+      assert.equal(info.target, row.target);
+      assert.equal(info.correct, row.output === row.target);
+      for (const step of info.steps) {
+        assert.ok(step.de.length > 0 && step.zh.length > 0);
+        assert.ok(!/NaN|undefined/.test(step.de + step.zh));
+      }
+      assert.match(info.steps[0].de, new RegExp(`\\(${row.x}, ${row.y}\\)`));
+      assert.match(info.steps[1].de, new RegExp(nameDe));
+      assert.match(info.steps[1].zh, new RegExp(nameZh));
+      assert.match(info.steps[1].de, /h₁/);
+      assert.match(info.steps[2].de, /h₂/);
+      assert.match(info.steps[3].de, /Score/);
+      assert.match(info.steps[3].zh, /分数/);
+      assert.ok(info.steps[1].de.includes(String(row.h1)));
+      assert.ok(info.steps[2].de.includes(String(row.h2)));
+      assert.ok(info.steps[3].de.includes(String(row.score)) && info.steps[3].zh.includes(String(row.score)));
+      assert.ok(info.steps[4].de.includes(row.score >= 0.5 ? '≥' : '<'));
+      assert.ok(info.steps[4].zh.includes(row.score >= 0.5 ? '≥' : '<'));
+    }
+  }
+});
+test('四个输入的默认输出与目标逐一对应', () => {
+  const data = rows(true, 1, -2);
+  assert.deepEqual(data.map(r => ['' + r.x + r.y, r.h1, r.h2, r.score, r.output, r.target]), [
+    ['00', 0, 0, 0, 0, 0],
+    ['01', 1, 0, 1, 1, 1],
+    ['10', 1, 0, 1, 1, 1],
+    ['11', 2, 1, 0, 0, 0]
+  ]);
+});
+test('滑块网格中所有 0.5 边界点都预测为 1，邻近下方点为 0', () => {
+  let reluBoundaries = 0, identityBoundaries = 0;
+  for (const relu of [true, false]) for (let b = 0; b <= 2; b += .25) for (let w = -3; w <= 1; w += .25) {
+    for (const row of rows(relu, b, w)) {
+      if (row.score === .5) {
+        assert.equal(row.output, 1, `score=0.5 应判为 1：relu=${relu} b=${b} w=${w} 输入=${row.x}${row.y}`);
+        assert.equal(row.score >= .5, true);
+        if (relu) reluBoundaries++; else identityBoundaries++;
+      }
+    }
+  }
+  assert.ok(reluBoundaries > 0, '网格中应至少找到一个 ReLU 的 0.5 边界点');
+  assert.ok(identityBoundaries > 0, '网格中应至少找到一个恒等映射的 0.5 边界点');
+  // ReLU：b=1 时 11 的分数是 2 + w，w=-1.5 恰为 0.5，降到 -1.75 后为 0.25。
+  assert.equal(rows(true, 1, -1.5)[3].score, .5);
+  assert.equal(rows(true, 1, -1.5)[3].output, 1);
+  assert.equal(rows(true, 1, -1.75)[3].score, .25);
+  assert.equal(rows(true, 1, -1.75)[3].output, 0);
+  // 恒等映射：b=0.75 时 01/10 的分数是 1 + 0.25w，w=-2 恰为 0.5，降到 -2.25 后为 0.4375。
+  assert.equal(rows(false, .75, -2)[1].score, .5);
+  assert.equal(rows(false, .75, -2)[1].output, 1);
+  assert.equal(rows(false, .75, -2)[2].score, .5);
+  assert.equal(rows(false, .75, -2)[2].output, 1);
+  assert.equal(rows(false, .75, -2.25)[1].score, .4375);
+  assert.equal(rows(false, .75, -2.25)[1].output, 0);
+});
+test('页面交互：选择四个数据点显示双语讲解，未揭晓不泄露分数，重置恢复', () => {
+  // 用最小假 DOM 直接运行页面内联脚本，验证选择、猜测、查看、重置逻辑，无需安装浏览器依赖。
+  const root = path.resolve(__dirname, '..', 'Visualizations', 'xor-lab');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(inline.length, 1);
+  const nodes = {};
+  const make = (id, extra) => (nodes[id] = Object.assign({ id, innerHTML: '', textContent: '', value: '', selectedIndex: 0, dataset: {} }, extra));
+  make('settings', { oninput: null, reset() { nodes.activation.selectedIndex = 0; nodes.bias.value = '1'; nodes.weight.value = '-2'; } });
+  make('activation');
+  make('bias', { value: '1' });
+  make('weight', { value: '-2' });
+  for (const id of ['biasLabel', 'weightLabel', 'rows', 'feedback', 'why', 'explain', 'inputPlot', 'hiddenPlot', 'show', 'reset']) make(id);
+  make('point', { value: '3' });
+  const guessButtons = [{ dataset: { guess: '0' }, onclick: null }, { dataset: { guess: '1' }, onclick: null }];
+  const document = {
+    getElementById: id => nodes[id],
+    querySelectorAll: sel => { assert.equal(sel, '[data-guess]'); return guessButtons; }
+  };
+  const modelSource = fs.readFileSync(path.join(root, 'model.js'), 'utf8');
+  vm.runInNewContext(modelSource + '\n' + inline[0][1], { document, Number, console });
+  // 初始未揭晓：表格分数是问号，讲解只给提示，不出现 Score。
+  assert.ok(nodes.rows.innerHTML.includes('>?<'));
+  assert.ok(nodes.explain.innerHTML.includes('先猜一猜'));
+  assert.ok(!nodes.explain.innerHTML.includes('Score'));
+  // 猜 0：默认网络对 11 输出 0，反馈正确，讲解列出隐藏单元、分数与德中五步。
+  guessButtons[0].onclick();
+  assert.ok(nodes.feedback.textContent.includes('猜对了'));
+  assert.ok(nodes.feedback.textContent.includes('4 / 4'));
+  assert.ok(nodes.explain.innerHTML.includes('数据点 11'));
+  assert.ok(nodes.explain.innerHTML.includes('Eingabe') && nodes.explain.innerHTML.includes('输入'));
+  assert.ok(nodes.explain.innerHTML.includes('Verstecktes Neuron') && nodes.explain.innerHTML.includes('隐藏单元'));
+  assert.ok((nodes.explain.innerHTML.match(/<li>/g) || []).length === 5);
+  assert.ok(nodes.explain.innerHTML.includes('Score ='));
+  // 切换数据点到 00：保持已揭晓状态，讲解更新为 00 的三个数值。
+  nodes.point.value = '0';
+  nodes.point.onchange();
+  assert.ok(nodes.explain.innerHTML.includes('数据点 00'));
+  assert.ok(nodes.explain.innerHTML.includes('h₁ = 0') && nodes.explain.innerHTML.includes('h₂ = 0'));
+  // 点击表格行切换到 01。
+  nodes.rows.onclick({ target: { closest: sel => sel === 'tr[data-point]' ? { dataset: { point: '1' } } : null } });
+  assert.equal(nodes.point.value, '1');
+  assert.ok(nodes.explain.innerHTML.includes('数据点 01'));
+  // 拖动滑块后重新隐藏，避免旧反馈残留。
+  nodes.settings.oninput();
+  assert.ok(nodes.explain.innerHTML.includes('先猜一猜'));
+  // 切到恒等映射并直接查看：讲解出现恒等映射的德语和中文名称。
+  nodes.activation.selectedIndex = 1;
+  nodes.show.onclick();
+  assert.ok(nodes.explain.innerHTML.includes('Identität') && nodes.explain.innerHTML.includes('恒等映射'));
+  // 重置：参数恢复默认、讲解点回到 11、重新隐藏分数。
+  nodes.reset.onclick();
+  assert.equal(nodes.point.value, '3');
+  assert.equal(nodes.activation.selectedIndex, 0);
+  assert.equal(nodes.bias.value, '1');
+  assert.equal(nodes.weight.value, '-2');
+  assert.ok(nodes.explain.innerHTML.includes('先猜一猜'));
 });
