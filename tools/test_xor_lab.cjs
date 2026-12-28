@@ -88,8 +88,8 @@ test('滑块网格中所有 0.5 边界点都预测为 1，邻近下方点为 0',
   assert.equal(rows(false, .75, -2.25)[1].score, .4375);
   assert.equal(rows(false, .75, -2.25)[1].output, 0);
 });
-test('页面交互：选择四个数据点显示双语讲解，未揭晓不泄露分数，重置恢复', () => {
-  // 用最小假 DOM 直接运行页面内联脚本，验证选择、猜测、查看、重置逻辑，无需安装浏览器依赖。
+// 用最小假 DOM 直接运行页面内联脚本，验证选择、猜测、查看、重置逻辑，无需安装浏览器依赖。
+function mountPage() {
   const root = path.resolve(__dirname, '..', 'Visualizations', 'xor-lab');
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -109,6 +109,10 @@ test('页面交互：选择四个数据点显示双语讲解，未揭晓不泄�
   };
   const modelSource = fs.readFileSync(path.join(root, 'model.js'), 'utf8');
   vm.runInNewContext(modelSource + '\n' + inline[0][1], { document, Number, console });
+  return { nodes, guessButtons };
+}
+test('页面交互：选择四个数据点显示双语讲解，未揭晓不泄露分数，重置恢复', () => {
+  const { nodes, guessButtons } = mountPage();
   // 初始未揭晓：表格分数是问号，讲解只给提示，不出现 Score。
   assert.ok(nodes.rows.innerHTML.includes('>?<'));
   assert.ok(nodes.explain.innerHTML.includes('先猜一猜'));
@@ -145,4 +149,33 @@ test('页面交互：选择四个数据点显示双语讲解，未揭晓不泄�
   assert.equal(nodes.bias.value, '1');
   assert.equal(nodes.weight.value, '-2');
   assert.ok(nodes.explain.innerHTML.includes('先猜一猜'));
+});
+test('选中行高亮：只有当前讲解数据点带 aria-current，切换、重算与重置同步', () => {
+  const { nodes } = mountPage();
+  const currentRows = () => [...nodes.rows.innerHTML.matchAll(/<tr data-point="(\d)" aria-current="true">/g)].map(m => m[1]);
+  const ariaCount = () => (nodes.rows.innerHTML.match(/aria-current="true"/g) || []).length;
+  // 初始选中 11（下标 3）：仅该行带标记，其余行没有。
+  assert.deepEqual(currentRows(), ['3']);
+  assert.equal(ariaCount(), 1);
+  // 切换下拉到 00：标记移到下标 0，且始终只有一个。
+  nodes.point.value = '0';
+  nodes.point.onchange();
+  assert.deepEqual(currentRows(), ['0']);
+  assert.equal(ariaCount(), 1);
+  // 点击表格行切到 10（下标 2）：标记同步，讲解对象一致。
+  nodes.rows.onclick({ target: { closest: sel => sel === 'tr[data-point]' ? { dataset: { point: '2' } } : null } });
+  assert.equal(nodes.point.value, '2');
+  assert.deepEqual(currentRows(), ['2']);
+  assert.equal(ariaCount(), 1);
+  // 揭晓后再拖动滑块重算表格，选中行标记仍保留且不重复。
+  nodes.show.onclick();
+  nodes.weight.value = '-1.5';
+  nodes.settings.oninput();
+  assert.deepEqual(currentRows(), ['2']);
+  assert.equal(ariaCount(), 1);
+  // 重置：选中数据点回到 11，标记只落在下标 3。
+  nodes.reset.onclick();
+  assert.equal(nodes.point.value, '3');
+  assert.deepEqual(currentRows(), ['3']);
+  assert.equal(ariaCount(), 1);
 });

@@ -3,8 +3,6 @@
 Scope: `Visualizations/xor-lab/`, `tools/test_xor_lab.cjs`, `TRIO_QUEUE.md`.
 
 ## READY
-- [ ] R4 选中行高亮：当前正在讲解的数据点在表格中没有视觉标记，可加 `aria-current` / 背景色。
-  - Acceptance: 选择或点击某行后，只有该行带标记；切换数据点或重置后标记同步。
 - [ ] R5 ReLU 截断说明：当 s < 0 或 s − b < 0 时，讲解只显示 f(负数) = 0，可补充“负数被截成 0”的一句德语/中文说明。
   - Acceptance: b > 0 且输入 00 时，h₂ 步骤注明截断；不改变任何数值结果。
 - [ ] R6 边界提示：当分数恰好等于 0.5 时，讲解和表格可显式标注“等于阈值，仍预测 1”。
@@ -19,6 +17,8 @@ Scope: `Visualizations/xor-lab/`, `tools/test_xor_lab.cjs`, `TRIO_QUEUE.md`.
   - 验证：假 DOM 回归测试执行真实内联脚本，覆盖选择、猜测、查看、滑块、重置；内联脚本语法检查通过。
 - [x] R3 阈值边界回归：全网格扫描两种激活函数，所有 score===0.5 的点均输出 1；ReLU 与恒等映射各有 0.5 边界点及下方一个 0.25 步长的非边界点断言；另覆盖四输入默认输出表。
   - 验证：`node --test tools/test_xor_lab.cjs` 通过（7/7）。
+- [x] R4 选中行高亮：表格选中行加 `aria-current="true"` 并配背景色/左侧色条；下拉切换、点击行、滑块重算、重置均只标记当前讲解数据点。
+  - 验证：新增回归测试“选中行高亮”，断言初始 11、切换 00、点击 10、重算后、重置后均只有一个 `aria-current` 且落在正确行；`node --test tools/test_xor_lab.cjs` 通过（8/8）。
 
 ## BLOCKED
 - 无
